@@ -37,10 +37,11 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 - `90–99` — Cleanup
 
 **Bazzite step numbering:**
+- `04` — Sunshine apps: Desktop + Steam Big Picture with cover art (`files/sunshine/`)
 - `05` — iPad resolution toggle script + Desktop shortcut
 - `06` — Monitors-on-startup autostart script (forces physical monitors back on at every login)
 - `07` — iPhone virtual-display toggle script + Desktop shortcut (mirrors 05, separate state file)
-- `08` — Sunshine apps (`08-sunshine-apps`: Desktop + Steam Big Picture with cover art) and KDE portal pre-authorization (`08-sunshine-permissions`: remote-desktop + screencast, so Moonlight can connect without a local accept prompt each session)
+- `08` — Sunshine KDE portal pre-authorization (remote-desktop + screencast) so Moonlight can connect without a local accept prompt each session
 - `09` — KWin custom tile layouts (Shift+drag snap zones): DP-1 two side-by-side halves, vertical HDMI-A-1 two stacked halves
 - `10–15` — Dev toolchain (rpm-ostree CLI tools, gh, .NET, nvm/Node, VS Code, Claude Code, SSH)
 - `20–22` — Minecraft Bedrock server (Podman) + systemd + backup hook
@@ -62,7 +63,7 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 - `bedrock.service`, `bedrock-backup.conf`, `bedrock-backup.sh`, `bedrock.env` — same Minecraft assets as Kubuntu but for Podman
 - `skyrim-save-backup.sh` — tarballs Skyrim SE's Saves folder plus `Plugins.txt`/`loadorder.txt` into `~/Backups/Skyrim/skyrim-saves_<timestamp>_v<gameversion>.tar.gz`, keeps the newest 20; installed to `~/scripts/` by step `31` and called (non-fatally) at the top of `skyrim_skse_launch.sh` so every launch is backed up
 - `dds-downscale.py` — makes a downscaled copy of a texture mod (e.g. 4K/8K → 2K) by dropping the top mip levels of large DDS files (no re-encode; hardlinks everything else; sources untouched); installed to `~/scripts/` by step `31` and used for the Skyrim 202X 2K copy (step 31, H.5)
-- `sunshine/apps.json` — Sunshine app list template (Desktop + Steam Big Picture); step `08-sunshine-apps` replaces `__COVERS_DIR__` and installs it to `~/.var/app/dev.lizardbyte.app.Sunshine/config/sunshine/`. Steam is launched with `flatpak-spawn --host setsid steam steam://open/bigpicture` (Sunshine is sandboxed, Steam is on the host) and closed by the prep-cmd undo `steam://close/bigpicture` when the stream ends
+- `sunshine/apps.json` — Sunshine app list template (Desktop + Steam Big Picture); step `04` replaces `__COVERS_DIR__` and installs it to `~/.var/app/dev.lizardbyte.app.Sunshine/config/sunshine/`. Steam is launched with `flatpak-spawn --host setsid steam steam://open/bigpicture` (Sunshine is sandboxed, Steam is on the host) and closed by the prep-cmd undo `steam://close/bigpicture` when the stream ends
 - `sunshine/steam-cover.png` — 600×800 Moonlight cover for the Steam Big Picture app; the Desktop cover is generated at install time from the current Plasma wallpaper with ImageMagick
 - `generate-displayid-edid.mjs` — self-contained (no npm deps) Node script that builds a virtual-display EDID with a DisplayID 1.3 Type I timing for resolution/refresh combos whose pixel clock exceeds the base EDID DTD's 655.35 MHz field limit (e.g. the iPad Pro's 2752×2064@120Hz, ~763 MHz); see the iPad streaming section in the README
 

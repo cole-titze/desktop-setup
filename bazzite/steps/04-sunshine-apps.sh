@@ -40,5 +40,5 @@ fi
 install -m 0644 "$TMP" "$CONF_DIR/apps.json"
 rm -f "$TMP"
 
-echo "08-sunshine-apps complete"
+echo "04-sunshine-apps complete"
 echo "Restart Sunshine to load the apps: systemctl --user restart app-${APP_ID}.service"
