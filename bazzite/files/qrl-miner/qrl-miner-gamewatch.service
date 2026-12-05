@@ -1,0 +1,13 @@
+# Pauses qrl-miner.service while a Steam game runs or Sunshine/Moonlight is in use,
+# and restarts Sunshine if it hangs (see qrl-minerctl).
+# Installed to ~/.config/systemd/user/ by step 40.
+[Unit]
+Description=Pause the QRL miner for games and game streaming
+
+[Service]
+ExecStart=%h/scripts/qrl-minerctl watch
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
