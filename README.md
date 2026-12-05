@@ -299,6 +299,8 @@ If prompts still appear after running this, restart the service (`systemctl --us
 
 Sets up the MacBook as a Sunshine host for Moonlight/Moonbeam. Nothing here starts on its own: run `sunshine` when you want to stream.
 
+This only covers streaming. The rest of the MacBook setup lives in [ansible-setup](https://github.com/cole-titze/ansible-setup): tools, iCloud files and keys, and the scheduled jobs (nightly backup, login apps). See `mac-playbooks/macbook-setup.md` there, and run that first on a new Mac.
+
 ### Run
 ```bash
 git clone https://github.com/cole-titze/desktop-setup.git

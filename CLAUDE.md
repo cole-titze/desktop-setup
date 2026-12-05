@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Desktop bootstrap scripts for three setups:
 - **`kubuntu/`** — Kubuntu 24.04 LTS full desktop: KDE Plasma settings, dev tools, Steam/Sunshine for remote gaming, Docker, Minecraft Bedrock server, SSH
 - **`bazzite/`** — Bazzite (Fedora-based immutable OS): dev tools + Minecraft only (Steam/gaming is pre-installed on Bazzite)
-- **`macos/`** — the MacBook as a Sunshine host: Homebrew Sunshine, privacy permission panes, Screen Sharing for unlocking
+- **`macos/`** — the MacBook as a Sunshine host: Homebrew Sunshine, privacy permission panes, Screen Sharing for unlocking. Streaming only: the rest of the Mac setup, including its backup LaunchAgents, is in the ansible-setup repo (`mac-playbooks/macbook-setup.md`, `mac-playbooks/scheduled-jobs/`). Don't duplicate those here.
 
 ## Running the bootstrap
 
