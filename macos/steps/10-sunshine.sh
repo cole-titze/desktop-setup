@@ -7,7 +7,19 @@ echo "==> Installing Sunshine (Homebrew)"
 # Moonlight clients don't forward Command (Right Option acts as Command).
 if ! brew list --formula sunshine >/dev/null 2>&1; then
   brew tap LizardByte/homebrew
+  # Homebrew 7+ only loads third-party formulas you trust; trust just this one
+  brew trust --formula lizardbyte/homebrew/sunshine
   brew install sunshine
+fi
+
+# The web UI (https://localhost:47990) accepts the whole LAN by default.
+# This Mac is sensitive, so allow it from the Mac only (pair over Screen
+# Sharing if you're away from it). The service reads this file.
+CONF="$HOME/.config/sunshine/sunshine.conf"
+mkdir -p "$(dirname "$CONF")"
+touch "$CONF"
+if ! grep -q '^origin_web_ui_allowed' "$CONF"; then
+  echo 'origin_web_ui_allowed = pc' >> "$CONF"
 fi
 
 # Start it through launchd, not from Terminal: macOS attributes permissions

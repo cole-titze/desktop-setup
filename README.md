@@ -331,6 +331,10 @@ Sunshine runs inside your logged-in session. When the Mac is locked, the stream 
 Keystrokes over VNC aren't encrypted on the network (only the login is). Do this on home Wi-Fi, or over Tailscale when away. With FileVault on, a restart needs the password at the pre-boot screen, which neither tool can reach, so don't restart the Mac remotely.
 
 ### Sunshine on macOS caveats
+- Homebrew 7+ refuses third-party formulas until trusted; step `10` trusts only `lizardbyte/homebrew/sunshine`, not the whole tap
+- The web UI only answers on the Mac itself (`origin_web_ui_allowed = pc` in `~/.config/sunshine/sunshine.conf`); pair from the Mac or over Screen Sharing
+- The Homebrew build is ad-hoc signed, so macOS ties its permissions to that exact binary: **after `brew upgrade sunshine`, re-grant Screen Recording and Accessibility** (remove the old Sunshine entry, then start it again to get the prompt). The log (`~/.config/sunshine/sunshine.log`) says "Please activate it in ... Screen Recording" when they're missing
+- Bottles are built for macOS 26; Homebrew uses them on macOS 27 (tested on 27.2)
 - Upstream marks it **experimental**; gamepads may not work
 - Moonlight clients don't forward Command — Right Option acts as Command
 - System audio is captured natively on macOS 14+ (leave Audio Sink blank; no BlackHole needed)
