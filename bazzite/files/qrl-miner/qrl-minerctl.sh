@@ -12,7 +12,8 @@
 # The watcher pauses the miner while any of these is true, and resumes it once
 # all have been clear for RESUME_AFTER seconds:
 #   game       a Steam game is running
-#   sunshine   Sunshine is starting (unit activating/active but not listening yet)
+#   sunshine   Sunshine is starting, or started less than SUNSHINE_GRACE ago (after a
+#              reboot or a hang restart, a connect usually follows within seconds)
 #   moonlight  a Moonlight client started talking to Sunshine within the last
 #              IDLE_CLIENT_MAX seconds, or a stream ended / Sunshine (re)started that
 #              recently (a failed connect makes Sunshine restart, and a retry follows). Moonlight polls
@@ -42,7 +43,8 @@ SUNSHINE_UNIT=app-dev.lizardbyte.app.Sunshine.service
 SUNSHINE_LOG="$HOME/.var/app/dev.lizardbyte.app.Sunshine/config/sunshine/sunshine.log"
 SUNSHINE_HTTP_PORT=47989
 SUNSHINE_TCP_PORTS='47984|47989|48010'
-SUNSHINE_HANG_SECS=15          # log stuck on the portal-token line for this long = hung
+SUNSHINE_HANG_SECS=8           # log stuck on the portal-token line this long = hung (healthy: <1 s)
+SUNSHINE_GRACE=180             # keep mining paused this long after Sunshine (re)starts
 SUNSHINE_HEAL_INTERVAL=300     # at most one automatic Sunshine restart per 5 min
 IDLE_CLIENT_MAX=180            # a polling client counts as "about to connect" for 3 min
 QRL_GUARD_SUNSHINE="${QRL_GUARD_SUNSHINE:-1}"   # 0 disables the Sunshine pause rules (for testing the backstop)
@@ -62,6 +64,16 @@ game_appid() {
 }
 
 sunshine_state() { systemctl --user is-active "$SUNSHINE_UNIT" 2>/dev/null || true; }
+
+# Seconds since the Sunshine unit last became active (from systemd, so it survives
+# watcher restarts); a large number if unknown.
+sunshine_age() {
+  local enter up
+  enter=$(systemctl --user show -P ActiveEnterTimestampMonotonic "$SUNSHINE_UNIT" 2>/dev/null || echo 0)
+  [[ "$enter" =~ ^[0-9]+$ && "$enter" -gt 0 ]] || { echo 999999; return; }
+  up=$(cut -d' ' -f1 /proc/uptime); up=${up%.*}
+  echo $(( up - enter / 1000000 ))
+}
 
 sunshine_listening() { ss -Htln "sport = :$SUNSHINE_HTTP_PORT" 2>/dev/null | grep -q .; }
 
@@ -93,7 +105,8 @@ compute_busy() {
   if appid=$(game_appid); then BUSY_REASON="game:$appid"; return 0; fi
   [[ "$QRL_GUARD_SUNSHINE" == 1 ]] || return 1
   ss_state=$(sunshine_state)
-  if [[ "$ss_state" == activating ]] || { [[ "$ss_state" == active ]] && ! sunshine_listening; }; then
+  if [[ "$ss_state" == activating ]] || { [[ "$ss_state" == active ]] \
+       && { ! sunshine_listening || (( $(sunshine_age) < SUNSHINE_GRACE )); }; }; then
     LAST_ACTIVITY=$now    # someone is probably about to (re)connect: open the grace window
     BUSY_REASON=sunshine; return 0
   fi

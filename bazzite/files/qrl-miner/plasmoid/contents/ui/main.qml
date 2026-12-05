@@ -25,7 +25,7 @@ PlasmoidItem {
         off: "Off", stopped: "Stopped", unknown: "…"
     })
     readonly property var reasons: ({
-        game: "game running", sunshine: "Sunshine starting",
+        game: "game running", sunshine: "Sunshine just started",
         moonlight: "Moonlight open", streaming: "streaming"
     })
     function stateText() {
