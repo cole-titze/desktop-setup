@@ -15,6 +15,9 @@ FLAG="$HOME/.config/qrl-miner/disabled"   # off switch (ConditionPathExists in t
 MARKER="${XDG_RUNTIME_DIR:-/run/user/$UID}/qrl-miner-paused-by-game"
 API=http://127.0.0.1:18088/2/summary
 POLL=5
+# Resume only after no game has been seen for this long: Steam/SKSE/Proton launches
+# can swap reaper processes, leaving a few seconds with none (seen with Skyrim).
+RESUME_AFTER=30
 
 # Prints the AppId of a running Steam game, if any. Steam starts every game
 # (native and Proton) under `reaper SteamLaunch AppId=<id> ...`.
@@ -51,16 +54,18 @@ cmd_off() {
 cmd_toggle() { if [[ -e "$FLAG" ]]; then cmd_on; else cmd_off; fi; }
 
 cmd_watch() {
+  local last_game_seen=0
   while true; do
     if [[ ! -e "$FLAG" ]]; then
       if appid=$(game_appid); then
+        last_game_seen=$(date +%s)
         if is_active; then
           echo "Steam game $appid started: pausing miner"
           touch "$MARKER"
           systemctl --user stop "$UNIT" || true
         fi
-      elif [[ -e "$MARKER" ]]; then
-        echo "Steam game exited: resuming miner"
+      elif [[ -e "$MARKER" ]] && (( $(date +%s) - last_game_seen >= RESUME_AFTER )); then
+        echo "No Steam game for ${RESUME_AFTER}s: resuming miner"
         rm -f "$MARKER"
         systemctl --user start "$UNIT" || true
       fi
