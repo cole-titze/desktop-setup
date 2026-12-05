@@ -29,6 +29,9 @@ RestartSec=30
 # Lowest scheduling weight so anything interactive wins the CPU
 Nice=19
 CPUWeight=1
+# Idle scheduling class: runs only when nothing else wants the CPU. Same hashrate.
+# (It does NOT stop Sunshine's portal capture from hanging; see qrl-minerctl.)
+CPUSchedulingPolicy=idle
 
 [Install]
 WantedBy=default.target

@@ -21,9 +21,17 @@ PlasmoidItem {
         || Plasmoid.formFactor === PlasmaCore.Types.Vertical) ? compactRepresentation : fullRepresentation
 
     readonly property var labels: ({
-        mining: "Mining", starting: "Starting…", paused: "Paused (game running)",
+        mining: "Mining", starting: "Starting…", paused: "Paused",
         off: "Off", stopped: "Stopped", unknown: "…"
     })
+    readonly property var reasons: ({
+        game: "game running", sunshine: "Sunshine starting",
+        moonlight: "Moonlight open", streaming: "streaming"
+    })
+    function stateText() {
+        if (st.state !== "paused") return labels[st.state] || "…"
+        return "Paused (" + (st.reason ? reasons[st.reason] : "resuming soon") + ")"
+    }
     readonly property color stateColor: st.state === "mining" ? Kirigami.Theme.positiveTextColor
         : (st.state === "starting" || st.state === "paused") ? Kirigami.Theme.neutralTextColor
         : st.state === "stopped" ? Kirigami.Theme.negativeTextColor
@@ -60,14 +68,14 @@ PlasmoidItem {
     Timer { interval: 5000; running: true; repeat: true; triggeredOnStart: true; onTriggered: refresh() }
 
     toolTipMainText: "QRL miner"
-    toolTipSubText: labels[st.state] + (st.state === "mining" ? " · " + rate(st.hashrate["10s"]) : "")
+    toolTipSubText: stateText() + (st.state === "mining" ? " · " + rate(st.hashrate["10s"]) : "")
 
     compactRepresentation: MouseArea {
         onClicked: root.expanded = !root.expanded
         RowLayout {
             anchors.centerIn: parent
             Rectangle { width: 8; height: 8; radius: 4; color: root.stateColor }
-            PlasmaComponents.Label { text: st.state === "mining" ? rate(st.hashrate["10s"]) : labels[st.state] }
+            PlasmaComponents.Label { text: st.state === "mining" ? rate(st.hashrate["10s"]) : stateText() }
         }
     }
 
@@ -81,7 +89,7 @@ PlasmoidItem {
         RowLayout {
             Rectangle { width: 10; height: 10; radius: 5; color: root.stateColor }
             Kirigami.Heading { level: 4; text: "QRL miner"; Layout.fillWidth: true }
-            PlasmaComponents.Label { text: labels[st.state]; color: root.stateColor }
+            PlasmaComponents.Label { text: stateText(); color: root.stateColor }
         }
 
         GridLayout {

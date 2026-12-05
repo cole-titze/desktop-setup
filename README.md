@@ -336,4 +336,4 @@ If prompts still appear after running this, restart the service (`systemctl --us
 | 31 | Skyrim Special Edition modding — GE-Proton, SKSE, LMO (Linux Mod Organizer), base stability mods |
 | 32 | Fallout 4 ENB lighting — ENB binaries, NAC X (bundled ENB preset) |
 | 33 | Skyrim Special Edition ENB lighting — ENB binaries, Cathedral Weathers, Rudy ENB SE (requires GE-Proton9-27, not Latest) |
-| 40 | QRL CPU miner — rootless Podman Quadlet (12 of 16 threads), 2.5 GiB huge pages, starts at boot, pauses automatically while any Steam game runs. `~/scripts/qrl-minerctl on\|off\|status` + "QRL Miner" desktop widget with stats and an on/off button. Prompts for the wallet (or set `QRL_WALLET_ADDRESS`) |
+| 40 | QRL CPU miner — rootless Podman Quadlet (12 of 16 threads), 2.5 GiB huge pages, starts at boot, pauses automatically while a Steam game runs or Sunshine/Moonlight is in use (the miner otherwise makes Sunshine hang), and restarts Sunshine if it hangs anyway. `~/scripts/qrl-minerctl on\|off\|status` + "QRL Miner" desktop widget with stats and an on/off button. Prompts for the wallet (or set `QRL_WALLET_ADDRESS`) |

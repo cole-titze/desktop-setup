@@ -3,21 +3,49 @@
 # Installed to ~/scripts/qrl-minerctl by step 40.
 #
 #   qrl-minerctl status   JSON for the desktop widget
-#   qrl-minerctl on       allow mining (waits for any running Steam game to exit)
+#   qrl-minerctl on       allow mining (waits until nothing below needs the machine)
 #   qrl-minerctl off      stop mining and keep it off, across reboots
 #   qrl-minerctl toggle   on <-> off
-#   qrl-minerctl watch    loop run by qrl-miner-gamewatch.service: stop the miner
-#                         while a Steam game runs, start it again afterwards
+#   qrl-minerctl busy     print why mining should pause right now (exit 1 if it shouldn't)
+#   qrl-minerctl watch    loop run by qrl-miner-gamewatch.service
+#
+# The watcher pauses the miner while any of these is true, and resumes it once
+# all have been clear for RESUME_AFTER seconds:
+#   game       a Steam game is running
+#   sunshine   Sunshine is starting (unit activating/active but not listening yet)
+#   moonlight  a Moonlight client started talking to Sunshine within the last
+#              IDLE_CLIENT_MAX seconds, or a stream ended / Sunshine (re)started that
+#              recently (a failed connect makes Sunshine restart, and a retry follows). Moonlight polls
+#              constantly while open (desktop Moonlight even when minimised), so a client
+#              that just sits there stops counting after 3 min; if it then connects while
+#              the miner runs, the hang backstop below heals Sunshine (~25 s, retry works).
+#   streaming  an NVENC encoder session is open (Sunshine stream, or any other encoder)
+# Sunshine's XDG-portal screen capture hangs forever if it is set up while the
+# miner is running (both at Sunshine startup and on every client connect), so the
+# miner must already be stopped by the time a client taps Connect. As a backstop,
+# the watcher detects a hung Sunshine and restarts it with the miner stopped.
 set -euo pipefail
 
 UNIT=qrl-miner.service
 FLAG="$HOME/.config/qrl-miner/disabled"   # off switch (ConditionPathExists in the Quadlet)
-MARKER="${XDG_RUNTIME_DIR:-/run/user/$UID}/qrl-miner-paused-by-game"
+RUNDIR="${XDG_RUNTIME_DIR:-/run/user/$UID}"
+MARKER="$RUNDIR/qrl-miner-paused-by-watcher"
+BUSY_FILE="$RUNDIR/qrl-miner-busy"         # watcher's current pause reason, for status/on
+WATCH_UNIT=qrl-miner-gamewatch.service
 API=http://127.0.0.1:18088/2/summary
-POLL=5
-# Resume only after no game has been seen for this long: Steam/SKSE/Proton launches
-# can swap reaper processes, leaving a few seconds with none (seen with Skyrim).
+POLL=2
+# Resume only after nothing has been busy for this long. Covers Steam/SKSE/Proton
+# swapping reaper processes mid-launch (~5 s gap seen with Skyrim).
 RESUME_AFTER=30
+
+SUNSHINE_UNIT=app-dev.lizardbyte.app.Sunshine.service
+SUNSHINE_LOG="$HOME/.var/app/dev.lizardbyte.app.Sunshine/config/sunshine/sunshine.log"
+SUNSHINE_HTTP_PORT=47989
+SUNSHINE_TCP_PORTS='47984|47989|48010'
+SUNSHINE_HANG_SECS=15          # log stuck on the portal-token line for this long = hung
+SUNSHINE_HEAL_INTERVAL=300     # at most one automatic Sunshine restart per 5 min
+IDLE_CLIENT_MAX=180            # a polling client counts as "about to connect" for 3 min
+QRL_GUARD_SUNSHINE="${QRL_GUARD_SUNSHINE:-1}"   # 0 disables the Sunshine pause rules (for testing the backstop)
 
 # Prints the AppId of a running Steam game, if any. Steam starts every game
 # (native and Proton) under `reaper SteamLaunch AppId=<id> ...`.
@@ -33,12 +61,89 @@ game_appid() {
   return 1
 }
 
+sunshine_state() { systemctl --user is-active "$SUNSHINE_UNIT" 2>/dev/null || true; }
+
+sunshine_listening() { ss -Htln "sport = :$SUNSHINE_HTTP_PORT" 2>/dev/null | grep -q .; }
+
+# Client addresses with any non-loopback TCP entry on Sunshine's ports. TIME-WAIT
+# lingers ~60 s, so a listed client made contact within the last minute.
+moonlight_peers() {
+  ss -Htan 2>/dev/null | awk -v p=":($SUNSHINE_TCP_PORTS)\$" \
+    '$1 != "LISTEN" && $4 ~ p && $5 !~ /^(127\.|\[::1\]|\[::ffff:127\.)/ {
+       peer = $5; sub(/:[0-9]+$/, "", peer); gsub(/[][]/, "", peer); print peer }' | sort -u
+}
+
+nvenc_sessions() {
+  command -v nvidia-smi >/dev/null 2>&1 || { echo 0; return; }
+  nvidia-smi --query-gpu=encoder.stats.sessionCount --format=csv,noheader 2>/dev/null \
+    | awk '{s += $1} END {print s + 0}'
+}
+
+# Watcher state for the moonlight rule (only meaningful inside `watch`).
+declare -A PEER_FIRST_SEEN=()
+LAST_ACTIVITY=0
+BUSY_REASON=""
+
+# Sets BUSY_REASON to the first reason mining should pause now ("" and return 1 if none).
+# Stateful (moonlight rule): call directly once per watcher poll, never in $(...),
+# or the per-client state is lost with the subshell.
+compute_busy() {
+  local appid ss_state now peer present=() streams
+  now=$(date +%s); BUSY_REASON=""
+  if appid=$(game_appid); then BUSY_REASON="game:$appid"; return 0; fi
+  [[ "$QRL_GUARD_SUNSHINE" == 1 ]] || return 1
+  ss_state=$(sunshine_state)
+  if [[ "$ss_state" == activating ]] || { [[ "$ss_state" == active ]] && ! sunshine_listening; }; then
+    LAST_ACTIVITY=$now    # someone is probably about to (re)connect: open the grace window
+    BUSY_REASON=sunshine; return 0
+  fi
+  streams=$(nvenc_sessions)
+  if (( streams > 0 )); then LAST_ACTIVITY=$now; BUSY_REASON=streaming; return 0; fi
+  mapfile -t present < <(moonlight_peers)
+  local -A keep=()
+  for peer in "${present[@]}"; do
+    [[ -n "$peer" ]] || continue
+    keep[$peer]=1
+    [[ -n "${PEER_FIRST_SEEN[$peer]:-}" ]] || PEER_FIRST_SEEN[$peer]=$now
+  done
+  for peer in "${!PEER_FIRST_SEEN[@]}"; do [[ -n "${keep[$peer]:-}" ]] || unset "PEER_FIRST_SEEN[$peer]"; done
+  for peer in "${!PEER_FIRST_SEEN[@]}"; do
+    if (( now - PEER_FIRST_SEEN[$peer] < IDLE_CLIENT_MAX || now - LAST_ACTIVITY < IDLE_CLIENT_MAX )); then
+      BUSY_REASON=moonlight; return 0
+    fi
+  done
+  return 1
+}
+
+# The watcher's current reason (from its state file), for status/on. If the
+# watcher isn't running, falls back to the stateless rules (no moonlight rule).
+busy_reason() {
+  local r
+  if systemctl --user is-active --quiet "$WATCH_UNIT" && [[ -f "$BUSY_FILE" ]] \
+     && (( $(date +%s) - $(stat -c %Y "$BUSY_FILE") < 10 )); then
+    r=$(<"$BUSY_FILE")
+    [[ -n "$r" ]] && { echo "$r"; return 0; } || return 1
+  fi
+  local appid
+  if appid=$(game_appid); then echo "game:$appid"; return 0; fi
+  if (( $(nvenc_sessions) > 0 )); then echo streaming; return 0; fi
+  return 1
+}
+
+# Sunshine hangs on its last log line "Loaded portal restore token from disk".
+# A healthy log never stays on that line (the capture session finishes in <1 s).
+sunshine_hung() {
+  [[ "$(sunshine_state)" == active && -f "$SUNSHINE_LOG" ]] || return 1
+  tail -n 1 "$SUNSHINE_LOG" | grep -q 'Loaded portal restore token from disk' || return 1
+  (( $(date +%s) - $(stat -c %Y "$SUNSHINE_LOG") >= SUNSHINE_HANG_SECS ))
+}
+
 is_active() { systemctl --user is-active --quiet "$UNIT"; }
 
 cmd_on() {
   rm -f "$FLAG"
-  if game_appid >/dev/null; then
-    touch "$MARKER"            # the watcher starts it when the game exits
+  if busy_reason >/dev/null; then
+    touch "$MARKER"            # the watcher starts it once things are clear
   else
     systemctl --user start "$UNIT"
   fi
@@ -54,29 +159,47 @@ cmd_off() {
 cmd_toggle() { if [[ -e "$FLAG" ]]; then cmd_on; else cmd_off; fi; }
 
 cmd_watch() {
-  local last_game_seen=0
+  local last_busy=0 last_heal=0 now
   while true; do
+    now=$(date +%s)
+
+    # Backstop: a hung Sunshine never recovers by itself, even once the miner stops.
+    if sunshine_hung && (( now - last_heal >= SUNSHINE_HEAL_INTERVAL )); then
+      last_heal=$now
+      echo "Sunshine hung on portal capture: stopping miner and restarting Sunshine"
+      if is_active; then touch "$MARKER"; systemctl --user stop "$UNIT" || true; fi
+      last_busy=$now
+      systemctl --user reset-failed "$SUNSHINE_UNIT" 2>/dev/null || true
+      systemctl --user restart --no-block "$SUNSHINE_UNIT" || true
+    fi
+
     if [[ ! -e "$FLAG" ]]; then
-      if appid=$(game_appid); then
-        last_game_seen=$(date +%s)
+      if compute_busy; then
+        echo "$BUSY_REASON" > "$BUSY_FILE"
+        last_busy=$now
         if is_active; then
-          echo "Steam game $appid started: pausing miner"
+          echo "Busy ($BUSY_REASON): pausing miner"
           touch "$MARKER"
           systemctl --user stop "$UNIT" || true
         fi
-      elif [[ -e "$MARKER" ]] && (( $(date +%s) - last_game_seen >= RESUME_AFTER )); then
-        echo "No Steam game for ${RESUME_AFTER}s: resuming miner"
-        rm -f "$MARKER"
-        systemctl --user start "$UNIT" || true
+      else
+        : > "$BUSY_FILE"
+        if [[ -e "$MARKER" ]] && (( now - last_busy >= RESUME_AFTER )); then
+          echo "Nothing busy for ${RESUME_AFTER}s: resuming miner"
+          rm -f "$MARKER"
+          systemctl --user start "$UNIT" || true
+        fi
       fi
     fi
     sleep "$POLL"
   done
 }
 
+cmd_busy() { busy_reason; }
+
 cmd_status() {
-  local state game="" summary=""
-  game=$(game_appid) || game=""
+  local state reason="" summary=""
+  reason=$(busy_reason) || reason=""
   if [[ -e "$FLAG" ]]; then
     state=off
   elif is_active; then
@@ -87,7 +210,7 @@ cmd_status() {
   else
     state=stopped
   fi
-  STATE="$state" GAME="$game" SUMMARY="$summary" python3 -I -c '
+  STATE="$state" REASON="$reason" SUMMARY="$summary" python3 -I -c '
 import json, os
 s = os.environ["SUMMARY"]
 d = json.loads(s) if s else {}
@@ -96,9 +219,12 @@ conn = d.get("connection") or {}
 state = os.environ["STATE"]
 if state == "mining" and hr[0] is None:
     state = "starting"
+reason = os.environ["REASON"] or None
+game = reason.split(":", 1)[1] if reason and reason.startswith("game:") else None
 print(json.dumps({
     "state": state,
-    "game": os.environ["GAME"] or None,
+    "reason": reason.split(":", 1)[0] if reason else None,
+    "game": game,
     "hashrate": {"10s": hr[0], "60s": hr[1], "15m": hr[2]},
     "accepted": conn.get("accepted"),
     "rejected": conn.get("rejected"),
@@ -113,6 +239,7 @@ case "${1:-status}" in
   on)     cmd_on ;;
   off)    cmd_off ;;
   toggle) cmd_toggle ;;
+  busy)   cmd_busy ;;
   watch)  cmd_watch ;;
-  *) echo "usage: $(basename "$0") status|on|off|toggle|watch" >&2; exit 2 ;;
+  *) echo "usage: $(basename "$0") status|on|off|toggle|busy|watch" >&2; exit 2 ;;
 esac
