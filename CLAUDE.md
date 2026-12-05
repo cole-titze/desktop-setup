@@ -70,7 +70,7 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 
 **macOS step numbering:**
 - `00` — Homebrew check
-- `10–11` — Sunshine (Homebrew) and its privacy permissions
+- `10–12` — Sunshine (Homebrew), its privacy permissions, and its firewall rule
 - `20` — Screen Sharing check (the lock-screen path)
 
 ## Key conventions
@@ -121,5 +121,6 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 **macOS:**
 1. Grant Sunshine Screen & System Audio Recording, Accessibility and Microphone
 2. Turn on Screen Sharing (your user only)
+2b. Allow Sunshine through the firewall (step `12`); redo it and the grants after `brew upgrade sunshine`
 3. Start Sunshine with `brew services run sunshine` (not from Terminal), set its login at `https://localhost:47990`, pair Moonbeam
 4. In Moonbeam, add the Mac as a VNC host too, for unlocking

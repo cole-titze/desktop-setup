@@ -22,6 +22,13 @@ if ! grep -q '^origin_web_ui_allowed' "$CONF"; then
   echo 'origin_web_ui_allowed = pc' >> "$CONF"
 fi
 
+# H.264 only: Apple's VideoToolbox encoder stalls on 10-bit HEVC in Sunshine
+# (the picture freezes while input still works; the log repeats "Encoder did
+# not produce IDR frame when requested"). Tested on an M1 Pro, macOS 27.2.
+if ! grep -q '^hevc_mode' "$CONF"; then
+  printf '%s\n' 'hevc_mode = 1' 'av1_mode = 1' >> "$CONF"
+fi
+
 # Start it through launchd, not from Terminal: macOS attributes permissions
 # to the launching app, and Terminal must not get screen or input access.
 # "run" starts it once; it doesn't register Sunshine to start at login.

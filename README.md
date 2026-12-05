@@ -319,7 +319,8 @@ The MacBook keeps privacy grants tight, and Sunshine doesn't change that:
 ### Manual steps
 - Grant Sunshine **Screen & System Audio Recording**, **Accessibility** and **Microphone** (step `11` opens the panes)
 - Turn on **Screen Sharing** for your user only (step `20` opens Sharing settings)
-- Start it with `brew services run sunshine`, set its login at `https://localhost:47990`, and pair Moonbeam
+- Allow Sunshine through the firewall (step `12`, asks for your password)
+- Start it with `brew services run sunshine`, set its login at `https://localhost:47990` (save it to Passwords), and pair Moonbeam: add host `10.42.0.60` (port blank, i.e. 47989), then enter the PIN Moonbeam shows on the web UI's PIN tab. The web UI only works on the Mac, so when you're away, enter the PIN through a Moonbeam VNC session to the Mac
 
 ### The lock screen
 Sunshine runs inside your logged-in session. When the Mac is locked, the stream shows black or freezes, and Sunshine's keystrokes can't reach the password field. After a restart, Sunshine isn't running at all, because nobody is logged in. Apple's Screen Sharing works at the lock screen, so:
@@ -333,7 +334,9 @@ Keystrokes over VNC aren't encrypted on the network (only the login is). Do this
 ### Sunshine on macOS caveats
 - Homebrew 7+ refuses third-party formulas until trusted; step `10` trusts only `lizardbyte/homebrew/sunshine`, not the whole tap
 - The web UI only answers on the Mac itself (`origin_web_ui_allowed = pc` in `~/.config/sunshine/sunshine.conf`); pair from the Mac or over Screen Sharing
-- The Homebrew build is ad-hoc signed, so macOS ties its permissions to that exact binary: **after `brew upgrade sunshine`, re-grant Screen Recording and Accessibility** (remove the old Sunshine entry, then start it again to get the prompt). The log (`~/.config/sunshine/sunshine.log`) says "Please activate it in ... Screen Recording" when they're missing
+- The Homebrew build is ad-hoc signed, so macOS ties its permissions to that exact binary: **after `brew upgrade sunshine`, re-grant Screen Recording and Accessibility** (remove the old Sunshine entry, then start it again to get the prompt) **and rerun step `12`** (the firewall rule is per binary path too). The log (`~/.config/sunshine/sunshine.log`) says "Please activate it in ... Screen Recording" when they're missing
+- **H.264 only** (`hevc_mode = 1`, `av1_mode = 1`, set by step `10`): with 10-bit HEVC the picture froze while the mouse still moved, and the log repeated "Encoder did not produce IDR frame when requested"
+- Audio needs Sunshine in **both** parts of Screen & System Audio Recording (the screen list and "System Audio Recording Only"); otherwise the log says "Failed to setup system audio tap"
 - Bottles are built for macOS 26; Homebrew uses them on macOS 27 (tested on 27.2)
 - Upstream marks it **experimental**; gamepads may not work
 - Moonlight clients don't forward Command — Right Option acts as Command
@@ -389,4 +392,5 @@ Keystrokes over VNC aren't encrypted on the network (only the login is). Do this
 | 00 | Checks for Homebrew, `brew update` |
 | 10 | Sunshine (Homebrew, `LizardByte/homebrew` tap) |
 | 11 | Opens the privacy panes Sunshine needs (Screen Recording, Accessibility) |
+| 12 | Allows Sunshine through the macOS firewall (rerun after `brew upgrade sunshine`) |
 | 20 | Checks Screen Sharing (port 5900) and opens Sharing settings if it's off |
