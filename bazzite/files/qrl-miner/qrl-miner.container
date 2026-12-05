@@ -11,6 +11,7 @@ ConditionPathExists=!%h/.config/qrl-miner/disabled
 [Container]
 ContainerName=qrl-miner
 Image=ghcr.io/cole-titze/containers/qrl-miner:latest
+# Pulls the weekly-rebuilt image daily via podman-auto-update.timer (enabled by step 40)
 AutoUpdate=registry
 # XMRig HTTP API (read-only without a token), localhost only, for the widget
 PublishPort=127.0.0.1:18088:18088

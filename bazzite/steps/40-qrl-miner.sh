@@ -46,6 +46,8 @@ mkdir -p "$QUADLET_DIR"
 install -m 0644 "$SRC/qrl-miner.container" "$QUADLET_DIR/qrl-miner.container"
 podman pull -q "$IMAGE" >/dev/null
 systemctl --user daemon-reload
+# AutoUpdate=registry in the Quadlet only takes effect with this timer (daily)
+systemctl --user enable --now podman-auto-update.timer
 
 # Start at boot even before login
 sudo loginctl enable-linger "$USER"

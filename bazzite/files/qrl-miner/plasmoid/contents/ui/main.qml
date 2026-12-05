@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasma5support as P5Support
@@ -13,6 +14,11 @@ PlasmoidItem {
     readonly property string ctl: "$HOME/scripts/qrl-minerctl"
     property var st: ({ state: "unknown" })
     property bool busy: false
+    readonly property bool isOn: st.state !== "off" && st.state !== "stopped"
+
+    // Dot + hashrate in a panel, full stats everywhere else (desktop)
+    preferredRepresentation: (Plasmoid.formFactor === PlasmaCore.Types.Horizontal
+        || Plasmoid.formFactor === PlasmaCore.Types.Vertical) ? compactRepresentation : fullRepresentation
 
     readonly property var labels: ({
         mining: "Mining", starting: "Starting…", paused: "Paused (game running)",
@@ -49,7 +55,7 @@ PlasmoidItem {
         }
     }
     function refresh() { exec.connectSource(ctl + " status") }
-    function toggle() { busy = true; exec.connectSource(ctl + " toggle") }
+    function setOn(on) { busy = true; exec.connectSource(ctl + (on ? " on" : " off")) }
 
     Timer { interval: 5000; running: true; repeat: true; triggeredOnStart: true; onTriggered: refresh() }
 
@@ -106,9 +112,10 @@ PlasmoidItem {
         PlasmaComponents.Button {
             Layout.fillWidth: true
             enabled: !root.busy && st.state !== "unknown"
-            icon.name: st.state === "off" ? "media-playback-start" : "media-playback-stop"
-            text: st.state === "off" ? "Turn on" : "Turn off"
-            onClicked: root.toggle()
+            // Run the action the label names (not toggle), so a stale poll can't invert it
+            icon.name: root.isOn ? "media-playback-stop" : "media-playback-start"
+            text: root.isOn ? "Turn off" : "Turn on"
+            onClicked: root.setOn(!root.isOn)
         }
     }
 }
