@@ -1,11 +1,12 @@
 # desktop-setup
 
-Bootstrap scripts for a fresh desktop install. Two setups are available:
+Bootstrap scripts for a fresh desktop install. Three setups are available:
 
 | Setup | Folder | OS |
 |-------|--------|----|
 | Kubuntu | `kubuntu/` | Kubuntu 24.04 LTS — full desktop (KDE, Steam, Sunshine, Docker, Minecraft) |
 | Bazzite | `bazzite/` | Bazzite — dev tools + Minecraft only (Steam/gaming is pre-installed on Bazzite) |
+| macOS | `macos/` | MacBook as a Sunshine host, with Screen Sharing for the lock screen |
 
 ---
 
@@ -294,6 +295,39 @@ If prompts still appear after running this, restart the service (`systemctl --us
 
 ---
 
+## macOS
+
+Sets up the MacBook as a Sunshine host for Moonlight/Moonbeam. Nothing here starts on its own: run `sunshine` when you want to stream.
+
+### Run
+```bash
+git clone https://github.com/cole-titze/desktop-setup.git
+cd desktop-setup
+bash macos/setup.sh
+```
+Requires [Homebrew](https://brew.sh). Every step pauses for confirmation.
+
+### Manual steps
+- Grant Sunshine **Screen & System Audio Recording**, **Accessibility** and **Microphone** (step `11` opens the panes)
+- Turn on **Screen Sharing** for your user only (step `20` opens Sharing settings)
+- Start `sunshine`, set its login at `https://localhost:47990`, and pair Moonbeam
+
+### The lock screen
+Sunshine runs inside your logged-in session. When the Mac is locked, the stream shows black or freezes, and Sunshine's keystrokes can't reach the password field. After a restart, Sunshine isn't running at all, because nobody is logged in. Apple's Screen Sharing works at the lock screen, so:
+
+1. In Moonbeam, add the Mac a second time as a **VNC** host (same IP, your Mac username and password)
+2. Locked? Connect over VNC, type the password, and disconnect
+3. Start the Sunshine stream
+
+Keystrokes over VNC aren't encrypted on the network (only the login is). Do this on home Wi-Fi, or over Tailscale when away. With FileVault on, a restart needs the password at the pre-boot screen, which neither tool can reach, so don't restart the Mac remotely.
+
+### Sunshine on macOS caveats
+- Upstream marks it **experimental**; gamepads may not work
+- Moonlight clients don't forward Command — Right Option acts as Command
+- System audio is captured natively on macOS 14+ (leave Audio Sink blank; no BlackHole needed)
+
+---
+
 ## What gets installed
 
 ### Kubuntu
@@ -335,3 +369,11 @@ If prompts still appear after running this, restart the service (`systemctl --us
 | 31 | Skyrim Special Edition modding — GE-Proton, SKSE, LMO (Linux Mod Organizer), base stability mods |
 | 32 | Fallout 4 ENB lighting — ENB binaries, NAC X (bundled ENB preset) |
 | 33 | Skyrim Special Edition ENB lighting — ENB binaries, Cathedral Weathers, Rudy ENB SE (requires GE-Proton9-27, not Latest) |
+
+### macOS
+| Step | What |
+|------|------|
+| 00 | Checks for Homebrew, `brew update` |
+| 10 | Sunshine (Homebrew, `LizardByte/homebrew` tap) |
+| 11 | Opens the privacy panes Sunshine needs (Screen Recording, Accessibility) |
+| 20 | Checks Screen Sharing (port 5900) and opens Sharing settings if it's off |

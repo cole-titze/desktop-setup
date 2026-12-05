@@ -4,9 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-Desktop bootstrap scripts for two setups:
+Desktop bootstrap scripts for three setups:
 - **`kubuntu/`** — Kubuntu 24.04 LTS full desktop: KDE Plasma settings, dev tools, Steam/Sunshine for remote gaming, Docker, Minecraft Bedrock server, SSH
 - **`bazzite/`** — Bazzite (Fedora-based immutable OS): dev tools + Minecraft only (Steam/gaming is pre-installed on Bazzite)
+- **`macos/`** — the MacBook as a Sunshine host: Homebrew Sunshine, privacy permission panes, Screen Sharing for unlocking
 
 ## Running the bootstrap
 
@@ -67,6 +68,11 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 - `sunshine/steam-cover.png` — 600×800 Moonlight cover for the Steam Big Picture app; the Desktop cover is generated at install time from the current Plasma wallpaper with ImageMagick
 - `generate-displayid-edid.mjs` — self-contained (no npm deps) Node script that builds a virtual-display EDID with a DisplayID 1.3 Type I timing for resolution/refresh combos whose pixel clock exceeds the base EDID DTD's 655.35 MHz field limit (e.g. the iPad Pro's 2752×2064@120Hz, ~763 MHz); see the iPad streaming section in the README
 
+**macOS step numbering:**
+- `00` — Homebrew check
+- `10–11` — Sunshine (Homebrew) and its privacy permissions
+- `20` — Screen Sharing check (the lock-screen path)
+
 ## Key conventions
 
 - Steps must be idempotent where practical (check before installing, guard with `command -v` or `rpm -q`).
@@ -90,6 +96,11 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 - LMO's Data deployer uses symlinks into `~/LIMO/<game>/`. Never `cp` onto a path under the game's `Data/` without checking for a symlink first (or use `cp --remove-destination`) — a plain `cp` writes through into the staging copy.
 - After a Skyrim game update, the SKSE log (`.../My Games/Skyrim Special Edition/SKSE/skse64.log`) is the source of truth for which plugins load: `must be recompiled for new address library` = no build for this game version yet; `fatal error occurred while loading plugin` = the plugin threw during load. A hang with no log line after `attempting to load` in `<game>/d3dx9_42.log` is SSE Engine Fixes' preloader.
 
+- **macOS setup is the user's to run.** The MacBook holds sensitive data: Claude must not run `macos/setup.sh` or its steps there, install anything on it, or add anything that starts automatically (no LaunchAgents/login items). Write the scripts and let the user run them.
+- macOS ships bash 3.2: no `mapfile`, `declare -A` or `${var,,}` in `macos/` scripts. Check them with `/bin/bash -n`.
+- TCC privacy grants (Screen Recording, Accessibility) and Screen Sharing can't be scripted on macOS without MDM; steps open the right System Settings pane with `open "x-apple.systempreferences:..."` and explain what to switch on.
+- Sunshine on macOS can't see or type into the lock screen (it lives in the user session, and the password field uses secure input). Unlocking goes through Apple's Screen Sharing (VNC, port 5900), e.g. as a VNC host in Moonbeam, then streaming starts with Sunshine. After a restart with FileVault, nothing remote works until the pre-boot password is entered.
+
 ## Post-bootstrap manual steps
 
 **Kubuntu:**
@@ -105,3 +116,9 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 2. Copy Minecraft world backups to `/opt/bedrock/data/worlds`
 3. Verify display output names: `kscreen-doctor -o` — update `OUTPUT_PRIMARY`/`OUTPUT_SECONDARY` in `~/scripts/resolution-toggle.sh` if needed
 4. For iPad streaming: follow the `crh` EDID injection steps in README to create the 2752×2064 virtual display on DP-2
+
+**macOS:**
+1. Grant Sunshine Screen & System Audio Recording, Accessibility and Microphone
+2. Turn on Screen Sharing (your user only)
+3. Start `sunshine`, set its login at `https://localhost:47990`, pair Moonbeam
+4. In Moonbeam, add the Mac as a VNC host too, for unlocking
