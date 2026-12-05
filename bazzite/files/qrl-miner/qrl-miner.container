@@ -1,0 +1,29 @@
+# Rootless Podman Quadlet for the QRL CPU miner (XMRig, rx/qrl).
+# Installed to ~/.config/containers/systemd/ by step 40.
+# Image: github.com/cole-titze/containers (qrl-miner/)
+[Unit]
+Description=QRL miner (XMRig, Podman)
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+ContainerName=qrl-miner
+Image=ghcr.io/cole-titze/containers/qrl-miner:latest
+AutoUpdate=registry
+# WALLET_ADDRESS (required); optional MINING_POOL, QRL_THREADS (default 12)
+EnvironmentFile=%h/.config/qrl-miner/qrl-miner.env
+# Override the image CMD to cap threads. Ryzen 7 3700X = 8 cores / 16 threads;
+# 12 mining threads leaves 2 full cores (4 threads) for games/Sunshine. Huge pages come from the host's
+# vm.nr_hugepages pool (files/qrl-miner/90-hugepages.conf); no privileges needed.
+# ($$ escapes $ from systemd so the container's shell expands it.)
+Exec=sh -c 'exec xmrig --donate-level 1 -o "$${MINING_POOL:-qrl.herominers.com:1166}" -u "$$WALLET_ADDRESS" -p x -k --algo rx/qrl --cpu-priority 1 --threads "$${QRL_THREADS:-12}"'
+
+[Service]
+Restart=always
+RestartSec=30
+# Lowest scheduling weight so anything interactive wins the CPU
+Nice=19
+CPUWeight=1
+
+[Install]
+WantedBy=default.target

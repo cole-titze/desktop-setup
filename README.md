@@ -335,3 +335,4 @@ If prompts still appear after running this, restart the service (`systemctl --us
 | 31 | Skyrim Special Edition modding — GE-Proton, SKSE, LMO (Linux Mod Organizer), base stability mods |
 | 32 | Fallout 4 ENB lighting — ENB binaries, NAC X (bundled ENB preset) |
 | 33 | Skyrim Special Edition ENB lighting — ENB binaries, Cathedral Weathers, Rudy ENB SE (requires GE-Proton9-27, not Latest) |
+| 40 | QRL CPU miner — rootless Podman Quadlet (12 of 16 threads), 2.5 GiB huge pages, starts at boot. Prompts for the wallet (or set `QRL_WALLET_ADDRESS`) |

@@ -45,6 +45,7 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 - `09` — KWin custom tile layouts (Shift+drag snap zones): DP-1 two side-by-side halves, vertical HDMI-A-1 two stacked halves
 - `10–15` — Dev toolchain (rpm-ostree CLI tools, gh, .NET, nvm/Node, VS Code, Claude Code, SSH)
 - `20–22` — Minecraft Bedrock server (Podman) + systemd + backup hook
+- `40` — QRL CPU miner: rootless Quadlet (`~/.config/containers/systemd/qrl-miner.container`) + `vm.nr_hugepages` sysctl + linger
 
 **`kubuntu/files/` directory:**
 - `bedrock.service` — systemd unit for the Bedrock Docker container
@@ -61,6 +62,8 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 - `monitors-on-startup.sh` — force-enables DP-1/HDMI-A-1, fixes DP-1 as primary, and repositions both DP-2 (iPad) and DP-3 (iPhone) virtual displays at every login; installed to `~/scripts/`
 - `monitors-on-startup.desktop` — XDG autostart entry for the above; installed to `~/.config/autostart/`
 - `bedrock.service`, `bedrock-backup.conf`, `bedrock-backup.sh`, `bedrock.env` — same Minecraft assets as Kubuntu but for Podman
+- `qrl-miner/qrl-miner.container` — rootless Quadlet for `ghcr.io/cole-titze/containers/qrl-miner` (XMRig, image source in the `cole-titze/containers` repo). `Exec=` overrides the image CMD to cap threads via `QRL_THREADS` (default 12 = 2 cores free on the 3700X); `$` is written `$$` so systemd doesn't expand it before the container shell does. Wallet lives in `~/.config/qrl-miner/qrl-miner.env` (from `qrl-miner.env.example`), never in the repo. Logs: `journalctl --user -u qrl-miner -f`
+- `qrl-miner/90-hugepages.conf` — `/etc/sysctl.d/` drop-in reserving 1280 × 2 MiB huge pages. RandomX needs ~1184 (1168 dataset + 1 per thread); rootless XMRig uses them with no extra privileges. On a running system memory is usually too fragmented to reserve them all — the dataset then falls back to normal pages (log shows `huge pages 11%`); a reboot fixes it
 - `skyrim-save-backup.sh` — tarballs Skyrim SE's Saves folder plus `Plugins.txt`/`loadorder.txt` into `~/Backups/Skyrim/skyrim-saves_<timestamp>_v<gameversion>.tar.gz`, keeps the newest 20; installed to `~/scripts/` by step `31` and called (non-fatally) at the top of `skyrim_skse_launch.sh` so every launch is backed up
 - `dds-downscale.py` — makes a downscaled copy of a texture mod (e.g. 4K/8K → 2K) by dropping the top mip levels of large DDS files (no re-encode; hardlinks everything else; sources untouched); installed to `~/scripts/` by step `31` and used for the Skyrim 202X 2K copy (step 31, H.5)
 - `sunshine/apps.json` — Sunshine app list template (Desktop + Steam Big Picture); step `08.1` replaces `__COVERS_DIR__` and installs it to `~/.var/app/dev.lizardbyte.app.Sunshine/config/sunshine/`. Steam is launched with `flatpak-spawn --host setsid steam steam://open/bigpicture` (Sunshine is sandboxed, Steam is on the host) and closed by the prep-cmd undo `steam://close/bigpicture` when the stream ends
@@ -105,3 +108,4 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 2. Copy Minecraft world backups to `/opt/bedrock/data/worlds`
 3. Verify display output names: `kscreen-doctor -o` — update `OUTPUT_PRIMARY`/`OUTPUT_SECONDARY` in `~/scripts/resolution-toggle.sh` if needed
 4. For iPad streaming: follow the `crh` EDID injection steps in README to create the 2752×2064 virtual display on DP-2
+5. QRL miner: reboot after step 40 so all huge pages get reserved; check `journalctl --user -u qrl-miner | grep 'huge pages'` shows 100%
