@@ -120,6 +120,7 @@ https://github.com/settings/ssh/new
   - Steam game updates break SKSE and most SKSE plugins (e.g. 1.6.1170 → 1.7.104). Steps 31 and 33 each end with an "After a game update" checklist. As of 1.7.104, SSE Engine Fixes and ENB Helper SE are skipped (no working build yet).
 - For Fallout 4 ENB lighting: follow the printed instructions from step 32 (ENB binaries, NAC X)
 - For Skyrim Special Edition ENB lighting: follow the printed instructions from step 33 (ENB binaries, Cathedral Weathers, Rudy ENB SE) — requires Skyrim's compatibility tool set to `GE-Proton9-27` specifically, not GE-Proton Latest, or ENB's shader effects black-screen/crash; see step 33's notes
+- QRL miner (step 40): reboot afterwards so all huge pages are reserved, then right-click the desktop → **Add Widgets** → **QRL Miner** for the status/on-off widget
 
 #### iPad streaming at 4:3 (Sunshine)
 To stream at the iPad Pro 13" native resolution (2752×2064), create a virtual display and inject a custom EDID so the NVIDIA driver accepts the resolution.
@@ -335,4 +336,4 @@ If prompts still appear after running this, restart the service (`systemctl --us
 | 31 | Skyrim Special Edition modding — GE-Proton, SKSE, LMO (Linux Mod Organizer), base stability mods |
 | 32 | Fallout 4 ENB lighting — ENB binaries, NAC X (bundled ENB preset) |
 | 33 | Skyrim Special Edition ENB lighting — ENB binaries, Cathedral Weathers, Rudy ENB SE (requires GE-Proton9-27, not Latest) |
-| 40 | QRL CPU miner — rootless Podman Quadlet (12 of 16 threads), 2.5 GiB huge pages, starts at boot. Prompts for the wallet (or set `QRL_WALLET_ADDRESS`) |
+| 40 | QRL CPU miner — rootless Podman Quadlet (12 of 16 threads), 2.5 GiB huge pages, starts at boot, pauses automatically while any Steam game runs. `~/scripts/qrl-minerctl on\|off\|status` + "QRL Miner" desktop widget with stats and an on/off button. Prompts for the wallet (or set `QRL_WALLET_ADDRESS`) |

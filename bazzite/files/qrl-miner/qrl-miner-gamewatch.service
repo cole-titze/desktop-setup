@@ -1,0 +1,12 @@
+# Pauses qrl-miner.service while any Steam game is running.
+# Installed to ~/.config/systemd/user/ by step 40.
+[Unit]
+Description=Pause the QRL miner while a Steam game runs
+
+[Service]
+ExecStart=%h/scripts/qrl-minerctl watch
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

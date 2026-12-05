@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Id": "local.qrlminer",
+        "Name": "QRL Miner",
+        "Description": "Status, hashrate and on/off switch for the QRL miner (qrl-minerctl)",
+        "Icon": "cpu",
+        "Category": "System Information",
+        "Authors": [{ "Name": "desktop-setup" }],
+        "License": "MIT",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

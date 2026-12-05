@@ -50,6 +50,16 @@ systemctl --user daemon-reload
 # Start at boot even before login
 sudo loginctl enable-linger "$USER"
 
+# 4. Control script, Steam-game watcher (pauses mining while a game runs), desktop widget
+mkdir -p "$HOME/scripts" "$HOME/.config/systemd/user"
+install -m 0755 "$SRC/qrl-minerctl.sh" "$HOME/scripts/qrl-minerctl"
+install -m 0644 "$SRC/qrl-miner-gamewatch.service" "$HOME/.config/systemd/user/qrl-miner-gamewatch.service"
+systemctl --user daemon-reload
+systemctl --user enable qrl-miner-gamewatch.service
+systemctl --user restart qrl-miner-gamewatch.service
+kpackagetool6 -t Plasma/Applet -u "$SRC/plasmoid" >/dev/null 2>&1 \
+  || kpackagetool6 -t Plasma/Applet -i "$SRC/plasmoid"
+
 if grep -qE '^WALLET_ADDRESS=.+' "$ENV_FILE"; then
   systemctl --user restart qrl-miner.service
   echo "QRL miner running."
@@ -58,6 +68,7 @@ else
 fi
 
 echo "Logs:   journalctl --user -u qrl-miner -f   (look for 'HUGE PAGES' and 'speed')"
-echo "Stop:   systemctl --user stop qrl-miner"
+echo "On/off: ~/scripts/qrl-minerctl on|off|toggle|status  (off persists across reboots)"
+echo "Widget: right-click desktop -> Add Widgets -> 'QRL Miner' (restart plasmashell or log out/in if it isn't listed)"
 echo "Threads: edit QRL_THREADS in $ENV_FILE (default 12), then restart"
 echo "40-qrl-miner complete"

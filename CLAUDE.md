@@ -45,7 +45,7 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 - `09` — KWin custom tile layouts (Shift+drag snap zones): DP-1 two side-by-side halves, vertical HDMI-A-1 two stacked halves
 - `10–15` — Dev toolchain (rpm-ostree CLI tools, gh, .NET, nvm/Node, VS Code, Claude Code, SSH)
 - `20–22` — Minecraft Bedrock server (Podman) + systemd + backup hook
-- `40` — QRL CPU miner: rootless Quadlet (`~/.config/containers/systemd/qrl-miner.container`) + `vm.nr_hugepages` sysctl + linger
+- `40` — QRL CPU miner: rootless Quadlet (`~/.config/containers/systemd/qrl-miner.container`) + `vm.nr_hugepages` sysctl + linger, `~/scripts/qrl-minerctl`, Steam-game watcher user service, and the "QRL Miner" Plasma desktop widget
 
 **`kubuntu/files/` directory:**
 - `bedrock.service` — systemd unit for the Bedrock Docker container
@@ -63,6 +63,9 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 - `monitors-on-startup.desktop` — XDG autostart entry for the above; installed to `~/.config/autostart/`
 - `bedrock.service`, `bedrock-backup.conf`, `bedrock-backup.sh`, `bedrock.env` — same Minecraft assets as Kubuntu but for Podman
 - `qrl-miner/qrl-miner.container` — rootless Quadlet for `ghcr.io/cole-titze/containers/qrl-miner` (XMRig, image source in the `cole-titze/containers` repo). `Exec=` overrides the image CMD to cap threads via `QRL_THREADS` (default 12 = 2 cores free on the 3700X); `$` is written `$$` so systemd doesn't expand it before the container shell does. Wallet lives in `~/.config/qrl-miner/qrl-miner.env` (from `qrl-miner.env.example`), never in the repo. Logs: `journalctl --user -u qrl-miner -f`
+- `qrl-miner/qrl-minerctl.sh` — installed to `~/scripts/qrl-minerctl`: `status` (JSON from `systemctl` + XMRig's read-only HTTP API on `127.0.0.1:18088`), `on`, `off`, `toggle`, `watch`. Off is the flag file `~/.config/qrl-miner/disabled`, honored by the Quadlet's `ConditionPathExists=!` (Quadlet units can't be `systemctl disable`d), so it survives reboots. `watch` acts only on transitions: it stops the miner when a Steam game appears and drops a marker in `$XDG_RUNTIME_DIR`, and only restarts a miner it stopped itself — so it never fights a manual `systemctl --user stop` or skips `RestartSec`
+- `qrl-miner/qrl-miner-gamewatch.service` — user service running `qrl-minerctl watch` (5 s poll). A Steam game is detected as a `reaper` process (`pgrep -x`, never `-f`) whose cmdline contains `SteamLaunch` — Steam wraps every game, native and Proton, this way; Steam/Big Picture alone don't count. Stopping frees CPU/cache only; the huge pages stay reserved. Test without Steam by running a bash script named `reaper` as `./reaper SteamLaunch AppId=1`
+- `qrl-miner/plasmoid/` — Plasma 6 widget `local.qrlminer` (installed with `kpackagetool6 -u … || -i …`): status dot, hashrate, shares, uptime, huge pages, on/off button. Polls `$HOME/scripts/qrl-minerctl status` every 5 s via the plasma5support `executable` engine (`$HOME` is expanded by its shell). Must `disconnectSource()` in `onNewData` or repeated identical commands never re-run. Test changes with `plasmawindowed local.qrlminer` instead of restarting plasmashell (which caches QML)
 - `qrl-miner/90-hugepages.conf` — `/etc/sysctl.d/` drop-in reserving 1280 × 2 MiB huge pages. RandomX needs ~1184 (1168 dataset + 1 per thread); rootless XMRig uses them with no extra privileges. On a running system memory is usually too fragmented to reserve them all — the dataset then falls back to normal pages (log shows `huge pages 11%`); a reboot fixes it
 - `skyrim-save-backup.sh` — tarballs Skyrim SE's Saves folder plus `Plugins.txt`/`loadorder.txt` into `~/Backups/Skyrim/skyrim-saves_<timestamp>_v<gameversion>.tar.gz`, keeps the newest 20; installed to `~/scripts/` by step `31` and called (non-fatally) at the top of `skyrim_skse_launch.sh` so every launch is backed up
 - `dds-downscale.py` — makes a downscaled copy of a texture mod (e.g. 4K/8K → 2K) by dropping the top mip levels of large DDS files (no re-encode; hardlinks everything else; sources untouched); installed to `~/scripts/` by step `31` and used for the Skyrim 202X 2K copy (step 31, H.5)
@@ -108,4 +111,4 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 2. Copy Minecraft world backups to `/opt/bedrock/data/worlds`
 3. Verify display output names: `kscreen-doctor -o` — update `OUTPUT_PRIMARY`/`OUTPUT_SECONDARY` in `~/scripts/resolution-toggle.sh` if needed
 4. For iPad streaming: follow the `crh` EDID injection steps in README to create the 2752×2064 virtual display on DP-2
-5. QRL miner: reboot after step 40 so all huge pages get reserved; check `journalctl --user -u qrl-miner | grep 'huge pages'` shows 100%
+5. QRL miner: reboot after step 40 so all huge pages get reserved (widget's Huge pages row should read 100%), then right-click the desktop → Add Widgets → "QRL Miner"
