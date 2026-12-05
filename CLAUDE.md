@@ -97,6 +97,7 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 - After a Skyrim game update, the SKSE log (`.../My Games/Skyrim Special Edition/SKSE/skse64.log`) is the source of truth for which plugins load: `must be recompiled for new address library` = no build for this game version yet; `fatal error occurred while loading plugin` = the plugin threw during load. A hang with no log line after `attempting to load` in `<game>/d3dx9_42.log` is SSE Engine Fixes' preloader.
 
 - **macOS setup is the user's to run.** The MacBook holds sensitive data: Claude must not run `macos/setup.sh` or its steps there, install anything on it, or add anything that starts automatically (no LaunchAgents/login items). Write the scripts and let the user run them.
+- MacBook privacy grants: Terminal (Claude Code) and Ansible's Python get **Documents only**, never iCloud Drive or Full Disk Access. Sunshine gets only Screen Recording, Accessibility and Microphone, granted to Sunshine itself, never to Terminal. Don't write steps that widen any of this.
 - macOS ships bash 3.2: no `mapfile`, `declare -A` or `${var,,}` in `macos/` scripts. Check them with `/bin/bash -n`.
 - TCC privacy grants (Screen Recording, Accessibility) and Screen Sharing can't be scripted on macOS without MDM; steps open the right System Settings pane with `open "x-apple.systempreferences:..."` and explain what to switch on.
 - Sunshine on macOS can't see or type into the lock screen (it lives in the user session, and the password field uses secure input). Unlocking goes through Apple's Screen Sharing (VNC, port 5900), e.g. as a VNC host in Moonbeam, then streaming starts with Sunshine. After a restart with FileVault, nothing remote works until the pre-boot password is entered.
@@ -120,5 +121,5 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 **macOS:**
 1. Grant Sunshine Screen & System Audio Recording, Accessibility and Microphone
 2. Turn on Screen Sharing (your user only)
-3. Start `sunshine`, set its login at `https://localhost:47990`, pair Moonbeam
+3. Start Sunshine with `brew services run sunshine` (not from Terminal), set its login at `https://localhost:47990`, pair Moonbeam
 4. In Moonbeam, add the Mac as a VNC host too, for unlocking

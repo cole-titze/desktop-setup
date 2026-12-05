@@ -297,7 +297,7 @@ If prompts still appear after running this, restart the service (`systemctl --us
 
 ## macOS
 
-Sets up the MacBook as a Sunshine host for Moonlight/Moonbeam. Nothing here starts on its own: run `sunshine` when you want to stream.
+Sets up the MacBook as a Sunshine host for Moonlight/Moonbeam. Nothing here starts on its own: run `brew services run sunshine` when you want to stream (and `brew services stop sunshine` after).
 
 This only covers streaming. The rest of the MacBook setup lives in [ansible-setup](https://github.com/cole-titze/ansible-setup): tools, iCloud files and keys, and the scheduled jobs (nightly backup, login apps). See `mac-playbooks/macbook-setup.md` there, and run that first on a new Mac.
 
@@ -309,10 +309,17 @@ bash macos/setup.sh
 ```
 Requires [Homebrew](https://brew.sh). Every step pauses for confirmation.
 
+### Privacy on this Mac
+The MacBook keeps privacy grants tight, and Sunshine doesn't change that:
+- **Terminal (where Claude Code runs) and Ansible's Python get Documents access only.** Never iCloud Drive, never Full Disk Access. The nightly backup is built around this (see ansible-setup's `macbook-setup.md`).
+- **Sunshine** gets only what streaming needs: Screen & System Audio Recording, Accessibility and Microphone. No Files & Folders or Full Disk Access.
+- Grant Sunshine's permissions to the **Sunshine** app or binary, not to Terminal, so Terminal doesn't gain screen recording or input control. Start it with `brew services run sunshine` (launchd), not `sunshine` in Terminal, which would make macOS ask on *Terminal's* behalf. If a prompt ever names Terminal, deny it.
+- No AI agents run on the Mac, and nothing here starts automatically.
+
 ### Manual steps
 - Grant Sunshine **Screen & System Audio Recording**, **Accessibility** and **Microphone** (step `11` opens the panes)
 - Turn on **Screen Sharing** for your user only (step `20` opens Sharing settings)
-- Start `sunshine`, set its login at `https://localhost:47990`, and pair Moonbeam
+- Start it with `brew services run sunshine`, set its login at `https://localhost:47990`, and pair Moonbeam
 
 ### The lock screen
 Sunshine runs inside your logged-in session. When the Mac is locked, the stream shows black or freezes, and Sunshine's keystrokes can't reach the password field. After a restart, Sunshine isn't running at all, because nobody is logged in. Apple's Screen Sharing works at the lock screen, so:
