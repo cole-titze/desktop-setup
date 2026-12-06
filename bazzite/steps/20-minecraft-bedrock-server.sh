@@ -24,7 +24,7 @@ fi
 
 podman run -d \
   --name bedrock \
-  -p 19132:19132/udp \
+  --network host \
   -v /opt/bedrock/data:/data \
   --env-file "$ENV_TARGET" \
   docker.io/itzg/minecraft-bedrock-server

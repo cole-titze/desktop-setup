@@ -11,8 +11,12 @@ RestartSec=10
 EnvironmentFile=/opt/bedrock/bedrock.env
 
 ExecStartPre=-/usr/bin/podman rm -f bedrock
+# Host networking: Bedrock's NetherNet transport (the only one current servers accept)
+# signals over TCP 19132, then negotiates WebRTC UDP ports and hands clients its own
+# address. Behind Podman's NAT that address is the container's, which clients can't reach.
+# The FedoraWorkstation firewall zone allows ports 1025-65535, so nothing to open.
 ExecStart=/usr/bin/podman run --name bedrock \
-  -p 19132:19132/udp \
+  --network host \
   -v /opt/bedrock/data:/data:z \
   --env-file /opt/bedrock/bedrock.env \
   docker.io/itzg/minecraft-bedrock-server
