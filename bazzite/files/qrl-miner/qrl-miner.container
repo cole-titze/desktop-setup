@@ -15,13 +15,24 @@ Image=ghcr.io/cole-titze/containers/qrl-miner:latest
 AutoUpdate=registry
 # XMRig HTTP API (read-only without a token), localhost only, for the widget
 PublishPort=127.0.0.1:18088:18088
+# Hardening. The image runs XMRig as an unprivileged user (uid 1000, which rootless
+# Podman maps to a subuid, not to you) and it needs no capabilities: huge pages come
+# from the host's vm.nr_hugepages pool. Read-only root (Podman adds a tmpfs /tmp).
+# The RandomX dataset is ~2.3 GB of huge pages, so 4G leaves headroom.
+DropCapability=ALL
+NoNewPrivileges=true
+ReadOnly=true
+Memory=4G
+PidsLimit=64
 # WALLET_ADDRESS (required); optional MINING_POOL, QRL_THREADS (default 12)
 EnvironmentFile=%h/.config/qrl-miner/qrl-miner.env
 # Override the image CMD to cap threads. Ryzen 7 3700X = 8 cores / 16 threads;
 # 12 mining threads leaves 2 full cores (4 threads) for games/Sunshine. Huge pages come from the host's
 # vm.nr_hugepages pool (files/qrl-miner/90-hugepages.conf); no privileges needed.
+# --tls encrypts the pool connection (HeroMiners speaks TLS on the same port), so
+# nobody on the network path can redirect the hashrate. MINING_POOL must support TLS.
 # ($$ escapes $ from systemd so the container's shell expands it.)
-Exec=sh -c 'exec xmrig --donate-level 1 -o "$${MINING_POOL:-qrl.herominers.com:1166}" -u "$$WALLET_ADDRESS" -p x -k --algo rx/qrl --cpu-priority 1 --threads "$${QRL_THREADS:-12}" --http-host 0.0.0.0 --http-port 18088'
+Exec=sh -c 'exec xmrig --donate-level 1 --tls -o "$${MINING_POOL:-qrl.herominers.com:1166}" -u "$$WALLET_ADDRESS" -p x -k --algo rx/qrl --cpu-priority 1 --threads "$${QRL_THREADS:-12}" --http-host 0.0.0.0 --http-port 18088'
 
 [Service]
 Restart=always
