@@ -31,12 +31,17 @@ else
   echo "gh $(gh --version | head -1) already installed, skipping."
 fi
 
-# --- .NET 9 (user install — no rpm-ostree reboot needed) ---
+# --- .NET 11 SDK (user install — no rpm-ostree reboot needed) ---
+# Plus the .NET 10 runtime: sqlpackage ships net8.0/net10.0 builds only, so with
+# the 11 SDK it runs on 10 (major versions don't roll forward).
 DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"
-if [[ ! -x "$DOTNET_ROOT/dotnet" ]]; then
-  curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 9.0 --install-dir "$DOTNET_ROOT"
+if ! "$DOTNET_ROOT/dotnet" --list-sdks 2>/dev/null | grep -q '^11\.'; then
+  curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 11.0 --install-dir "$DOTNET_ROOT"
 else
-  echo ".NET $("$DOTNET_ROOT/dotnet" --version) already installed, skipping."
+  echo ".NET SDK $("$DOTNET_ROOT/dotnet" --version) already installed, skipping."
+fi
+if ! "$DOTNET_ROOT/dotnet" --list-runtimes 2>/dev/null | grep -q '^Microsoft.NETCore.App 10\.'; then
+  curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 10.0 --runtime dotnet --install-dir "$DOTNET_ROOT"
 fi
 
 # Export for this session so sqlpackage install below can find dotnet

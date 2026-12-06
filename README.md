@@ -376,7 +376,7 @@ Keystrokes over VNC aren't encrypted on the network (only the login is). Do this
 | 08.0 | Sunshine KDE portal pre-authorization — stops the local accept-screen-share/remote-control prompt from blocking Moonlight connections |
 | 08.1 | Sunshine apps — Desktop (wallpaper cover) + Steam Big Picture (opens on connect, closes when the stream ends) |
 | 09 | Window snap layouts — Shift+drag snaps to left/right halves on DP-1 and top/bottom halves on the vertical HDMI-A-1 (log out/in to apply) |
-| 10 | psql, htop, neovim, jq, etc. (rpm-ostree), gh CLI, .NET 9, sqlpackage, nvm/Node LTS |
+| 10 | psql, htop, neovim, jq, etc. (rpm-ostree), gh CLI, .NET 11, sqlpackage, nvm/Node LTS |
 | 11 | Git config |
 | 12–13 | VS Code (Flatpak) + settings |
 | 14 | Claude Code |
