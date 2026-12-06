@@ -1,9 +1,9 @@
 {
     "KPlugin": {
-        "Id": "local.qrlminer",
-        "Name": "QRL Miner",
-        "Description": "Status, hashrate and on/off switch for the QRL miner (qrl-minerctl)",
-        "Icon": "cpu",
+        "Id": "local.services",
+        "Name": "Services",
+        "Description": "One compact card for the QRL miner, Claude Remote Control, the Minecraft server and Sunshine",
+        "Icon": "preferences-system-services",
         "Category": "System Information",
         "Authors": [{ "Name": "desktop-setup" }],
         "License": "MIT",

@@ -1,0 +1,17 @@
+# Runs `claude remote-control` in the background so a session can be opened from
+# the Claude phone app or claude.ai/code. Starts at boot (linger), no window.
+# Installed to ~/.config/systemd/user/ by step 14.1; on/off with ~/scripts/claude-rcctl.
+[Unit]
+Description=Claude Code Remote Control (connect from the Claude app)
+
+[Service]
+WorkingDirectory=%h
+# Login shell so sessions get the same PATH (nvm, brew, ~/.local/bin) as a terminal,
+# even at boot before anyone logs in
+ExecStart=/bin/bash -lc 'exec claude remote-control'
+# Network may not be up yet at boot: keep retrying
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target

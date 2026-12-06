@@ -121,7 +121,7 @@ https://github.com/settings/ssh/new
   - Steam game updates break SKSE and most SKSE plugins (e.g. 1.6.1170 → 1.7.104). Steps 31 and 33 each end with an "After a game update" checklist. As of 1.7.104, SSE Engine Fixes and ENB Helper SE are skipped (no working build yet).
 - For Fallout 4 ENB lighting: follow the printed instructions from step 32 (ENB binaries, NAC X)
 - For Skyrim Special Edition ENB lighting: follow the printed instructions from step 33 (ENB binaries, Cathedral Weathers, Rudy ENB SE) — requires Skyrim's compatibility tool set to `GE-Proton9-27` specifically, not GE-Proton Latest, or ENB's shader effects black-screen/crash; see step 33's notes
-- QRL miner (step 40): reboot afterwards so all huge pages are reserved, then right-click the desktop → **Add Widgets** → **QRL Miner** for the status/on-off widget
+- QRL miner (step 40): reboot afterwards so all huge pages are reserved, then right-click the desktop → **Add Widgets** → **Services** for the status/on-off card (QRL miner, Claude RC, Minecraft, Sunshine)
 
 #### iPad streaming at 4:3 (Sunshine)
 To stream at the iPad Pro 13" native resolution (2752×2064), create a virtual display and inject a custom EDID so the NVIDIA driver accepts the resolution.
@@ -375,18 +375,22 @@ Keystrokes over VNC aren't encrypted on the network (only the login is). Do this
 | 07 | iPhone resolution toggle script (`~/scripts/iphone-resolution-toggle.sh`) + Desktop shortcut |
 | 08.0 | Sunshine KDE portal pre-authorization — stops the local accept-screen-share/remote-control prompt from blocking Moonlight connections |
 | 08.1 | Sunshine apps — Desktop (wallpaper cover) + Steam Big Picture (opens on connect, closes when the stream ends) |
+| 08.2 | `~/scripts/sunshinectl` — Sunshine status (ready / client connected / streaming / hung), on/off, restart |
 | 09 | Window snap layouts — Shift+drag snaps to left/right halves on DP-1 and top/bottom halves on the vertical HDMI-A-1 (log out/in to apply) |
 | 10 | psql, htop, neovim, jq, etc. (rpm-ostree), gh CLI, .NET 11, sqlpackage, nvm/Node LTS |
 | 11 | Git config |
 | 12–13 | VS Code (Flatpak) + settings |
 | 14 | Claude Code |
+| 14.1 | Claude Code Remote Control — runs `claude remote-control` in the background from boot (no window) so you can open a session from the Claude phone app; `~/scripts/claude-rcctl on\|off\|status`. Run `claude` in a terminal once first to log in |
 | 15 | SSH keygen + enable sshd |
 | 20–22 | Minecraft Bedrock server (Podman) + systemd + backups |
+| 23 | `~/scripts/bedrockctl` — Minecraft server status, players online, start/stop without a password prompt |
 | 30 | Fallout 4 modding — GE-Proton, F4SE, LMO (Linux Mod Organizer), base stability mods |
 | 31 | Skyrim Special Edition modding — GE-Proton, SKSE, LMO (Linux Mod Organizer), base stability mods |
 | 32 | Fallout 4 ENB lighting — ENB binaries, NAC X (bundled ENB preset) |
 | 33 | Skyrim Special Edition ENB lighting — ENB binaries, Cathedral Weathers, Rudy ENB SE (requires GE-Proton9-27, not Latest) |
-| 40 | QRL CPU miner — rootless Podman Quadlet (12 of 16 threads), 2.5 GiB huge pages, starts at boot, pauses automatically while a Steam game runs or Sunshine/Moonlight is in use (the miner otherwise makes Sunshine hang), and restarts Sunshine if it hangs anyway. `~/scripts/qrl-minerctl on\|off\|status` + "QRL Miner" desktop widget with stats and an on/off button. Prompts for the wallet (or set `QRL_WALLET_ADDRESS`) |
+| 40 | QRL CPU miner — rootless Podman Quadlet (12 of 16 threads), 2.5 GiB huge pages, starts at boot, pauses automatically while a Steam game runs or Sunshine/Moonlight is in use (the miner otherwise makes Sunshine hang), and restarts Sunshine if it hangs anyway. `~/scripts/qrl-minerctl on\|off\|status` (status and on/off are also in the Services widget, step 41). Prompts for the wallet (or set `QRL_WALLET_ADDRESS`) |
+| 41 | "Services" desktop widget — one compact card: QRL miner (with hashrate), Claude RC, Minecraft (players online) and Sunshine, each with status and on/off (Sunshine also restart) |
 
 ### macOS
 | Step | What |
