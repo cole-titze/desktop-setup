@@ -7,7 +7,7 @@
 #           forgets Direct-mode colors on power-off)
 # Off = ~/.config/rgb/off exists. Per device: mode Off if it has one, else Static black,
 # else Direct black. On = OpenRGB profile "on" if saved in the GUI, else a color cycle,
-# except GPUs get Direct white: the RTX 4070 Ti Eagle ignores its effect modes.
+# except GPUs get Direct blue: the RTX 4070 Ti Eagle ignores its effect modes.
 set -euo pipefail
 FLAG="$HOME/.config/rgb/off"
 FAIL="${XDG_RUNTIME_DIR:-/tmp}/rgb-failed"
@@ -57,11 +57,11 @@ apply() {
         *)  args+=(-d "$idx" -m "${mode,,}" -c 000000) ;;
       esac
     elif [[ $type == GPU ]]; then
-      args+=(-d "$idx" -m direct -c FFFFFF -b 100)
+      args+=(-d "$idx" -m direct -c 0000FF -b 100)
     else
       mode=$(pick "${modes[@]}" -- "Color Cycle" "Spectrum Cycle" Rainbow "Rainbow Wave" Static Direct)
       case "$mode" in
-        Static|Direct) args+=(-d "$idx" -m "${mode,,}" -c FFFFFF) ;;
+        Static|Direct) args+=(-d "$idx" -m "${mode,,}" -c 0000FF) ;;
         "") ;;
         *) args+=(-d "$idx" -m "$mode") ;;
       esac
