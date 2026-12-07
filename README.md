@@ -390,7 +390,8 @@ Keystrokes over VNC aren't encrypted on the network (only the login is). Do this
 | 32 | Fallout 4 ENB lighting — ENB binaries, NAC X (bundled ENB preset) |
 | 33 | Skyrim Special Edition ENB lighting — ENB binaries, Cathedral Weathers, Rudy ENB SE (requires GE-Proton9-27, not Latest) |
 | 40 | QRL CPU miner — rootless Podman Quadlet (12 of 16 threads), 2.5 GiB huge pages, starts at boot, pauses automatically while a Steam game runs or Sunshine/Moonlight is in use (the miner otherwise makes Sunshine hang), and restarts Sunshine if it hangs anyway. `~/scripts/qrl-minerctl on\|off\|status` (status and on/off are also in the Services widget, step 41). Prompts for the wallet (or set `QRL_WALLET_ADDRESS`) |
-| 41 | "Services" desktop widget — one compact card: QRL miner (with hashrate), Claude RC, Minecraft (players online) and Sunshine, each with status and on/off (Sunshine also restart) |
+| 41 | "Services" desktop widget — one compact card: QRL miner (with hashrate), Claude RC, Minecraft (players online), Sunshine and RGB, each with status and on/off (Sunshine also restart) |
+| 42 | RGB on/off — OpenRGB flatpak + `~/scripts/rgbctl on\|off\|status` for the GPU, motherboard and RAM lighting (also the RGB row of the Services widget); the state is re-applied at every boot. RAM needs the `acpi_enforce_resources=lax` karg (the step prints the command) |
 
 ### macOS
 | Step | What |

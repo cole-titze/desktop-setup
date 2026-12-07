@@ -1,0 +1,10 @@
+[Unit]
+Description=Re-apply the RGB on/off state (rgbctl) after boot
+After=default.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/scripts/rgbctl apply
+
+[Install]
+WantedBy=default.target

@@ -1,5 +1,5 @@
 // One compact card with a row per background service: QRL miner, Claude Remote
-// Control, Minecraft server, Sunshine. Each row polls its ~/scripts/<x>ctl status
+// Control, Minecraft server, Sunshine, plus the case RGB lighting. Each row polls its ~/scripts/<x>ctl status
 // (JSON) every 5 s and has icon-only on/off (and restart for Sunshine) buttons that
 // run the action they show, never toggle. Installed by step 41 with kpackagetool6.
 // A service whose ctl script isn't installed is hidden.
@@ -19,7 +19,8 @@ PlasmoidItem {
         { key: "qrl", name: "QRL", ctl: "qrl-minerctl", off: ["off"], bad: ["stopped"], restart: false },
         { key: "rc", name: "Claude RC", ctl: "claude-rcctl", off: ["off"], bad: ["failed"], restart: false },
         { key: "mc", name: "Minecraft", ctl: "bedrockctl", off: ["stopped"], bad: ["failed"], restart: false },
-        { key: "sun", name: "Sunshine", ctl: "sunshinectl", off: ["off"], bad: ["hung", "failed"], restart: true }
+        { key: "sun", name: "Sunshine", ctl: "sunshinectl", off: ["off"], bad: ["hung", "failed"], restart: true },
+        { key: "rgb", name: "RGB", ctl: "rgbctl", off: ["off"], bad: ["failed"], restart: false }
     ]
     property var st: ({})          // key -> parsed status JSON (missing = not installed)
     property var busy: ({})
@@ -49,6 +50,8 @@ PlasmoidItem {
         case "sun":
             return ({ streaming: "Streaming", connected: "Client connected", ready: "Ready",
                 starting: "Starting…", hung: "Hung", failed: "Failed", off: "Off" })[st] || "…"
+        case "rgb":
+            return ({ on: "On", off: "Off", failed: "Failed" })[st] || "…"
         }
         return "…"
     }

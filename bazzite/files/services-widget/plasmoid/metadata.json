@@ -2,7 +2,7 @@
     "KPlugin": {
         "Id": "local.services",
         "Name": "Services",
-        "Description": "One compact card for the QRL miner, Claude Remote Control, the Minecraft server and Sunshine",
+        "Description": "One compact card for the QRL miner, Claude Remote Control, the Minecraft server, Sunshine and the RGB lighting",
         "Icon": "preferences-system-services",
         "Category": "System Information",
         "Authors": [{ "Name": "desktop-setup" }],
