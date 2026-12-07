@@ -6,7 +6,8 @@
 #   apply   re-apply the flag's state (rgb-apply.service runs this at boot: the GPU
 #           forgets Direct-mode colors on power-off)
 # Off = ~/.config/rgb/off exists. Per device: mode Off if it has one, else Static black,
-# else Direct black. On = OpenRGB profile "on" if saved in the GUI, else a color cycle.
+# else Direct black. On = OpenRGB profile "on" if saved in the GUI, else a color cycle,
+# except GPUs get Direct white: the RTX 4070 Ti Eagle ignores its effect modes.
 set -euo pipefail
 FLAG="$HOME/.config/rgb/off"
 FAIL="${XDG_RUNTIME_DIR:-/tmp}/rgb-failed"
@@ -15,12 +16,13 @@ PROFILE_DIR="$HOME/.var/app/$APP/config/OpenRGB"
 
 openrgb() { flatpak run --command=openrgb "$APP" --noautoconnect "$@" 2>&1 | { grep -v '^\[' || true; }; }
 
-# One line per device: "<index>|<mode>|<mode>|..."
+# One line per device: "<index>|<type>|<mode>|<mode>|..."
 devices() {
   openrgb -ld | awk '
     /^[0-9]+: / { idx = $1; sub(":", "", idx) }
+    /^  Type:/  { type = $2 }
     /^  Modes:/ {
-      line = substr($0, index($0, ":") + 1); out = idx
+      line = substr($0, index($0, ":") + 1); out = idx "|" type
       while (match(line, /\x27[^\x27]+\x27|[^ \x27]+/)) {
         m = substr(line, RSTART, RLENGTH); gsub(/[\x27\[\]]/, "", m)
         out = out "|" m; line = substr(line, RSTART + RLENGTH)
@@ -45,7 +47,7 @@ apply() {
   if [[ $want == on && -f "$PROFILE_DIR/on.orp" ]]; then
     openrgb -p on >/dev/null && { rm -f "$FAIL"; return; }
   fi
-  while IFS='|' read -r idx rest; do
+  while IFS='|' read -r idx type rest; do
     IFS='|' read -ra modes <<<"$rest"
     if [[ $want == off ]]; then
       mode=$(pick "${modes[@]}" -- Off Static Direct)
@@ -54,6 +56,8 @@ apply() {
         "") ;;
         *)  args+=(-d "$idx" -m "${mode,,}" -c 000000) ;;
       esac
+    elif [[ $type == GPU ]]; then
+      args+=(-d "$idx" -m direct -c FFFFFF -b 100)
     else
       mode=$(pick "${modes[@]}" -- "Color Cycle" "Spectrum Cycle" Rainbow "Rainbow Wave" Static Direct)
       case "$mode" in
