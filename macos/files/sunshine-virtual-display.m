@@ -284,11 +284,12 @@ static BOOL SetExactMode(CGDirectDisplayID vid, int w, int h, int fps, BOOL hidp
   return ok;
 }
 
-static BOOL HasExactMode(CGDirectDisplayID vid, int w, int h) {
-  CGDisplayModeRef m = CGDisplayCopyDisplayMode(vid);
-  BOOL ok = m && CGDisplayModeGetPixelWidth(m) == (size_t)w && CGDisplayModeGetPixelHeight(m) == (size_t)h;
-  if (m) CGDisplayModeRelease(m);
-  return ok;
+// Checked by the display's size in points: the in-process view of the current
+// mode (CGDisplayCopyDisplayMode) lags behind, so waiting for it made every
+// start take the full retry time, while the bounds update at once.
+static BOOL HasExactMode(CGDirectDisplayID vid, int w, int h, BOOL hidpi) {
+  CGRect b = CGDisplayBounds(vid);
+  return (int)b.size.width == (hidpi ? w / 2 : w) && (int)b.size.height == (hidpi ? h / 2 : h);
 }
 
 static void Spin(double s) { [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:s]]; }
@@ -345,8 +346,7 @@ static int Hold(int w, int h, int fps, pid_t sunshine) {
 
   // HiDPI (2x) for big phone/tablet resolutions, so text isn't tiny; the
   // full-resolution 1x mode is offered too.
-  const char *hidpiEnv = getenv("SVD_HIDPI");  // testing: "0" turns 2x off
-  BOOL hidpi = (w % 2 == 0 && h % 2 == 0 && w >= 2200) && !(hidpiEnv && atoi(hidpiEnv) == 0);
+  BOOL hidpi = w % 2 == 0 && h % 2 == 0 && w >= 2200;
   CGVirtualDisplay *display = CreateDisplay(w, h, fps, hidpi);
   if (!display) {
     ClearState();
@@ -354,17 +354,15 @@ static int Hold(int w, int h, int fps, pid_t sunshine) {
   }
   CGDirectDisplayID vid = display.displayID;
 
-  // Exact resolution, then make it main. Retry for ~5 s:
-  // waking monitors re-enumerate (new IDs), and a configuration made during
-  // that fails.
-  // (The size given above already makes macOS pick this mode; this is a
-  // backstop, kept short so "start" returns before Sunshine gives up.)
-  for (int i = 0; i < 4 && !HasExactMode(vid, w, h); i++) {
-    SetExactMode(vid, w, h, fps, hidpi);
-    Spin(0.25);
-  }
-  for (int i = 0; i < 20 && (CGMainDisplayID() != vid || AnyMirrored(vid)); i++) {
-    MakeMain(vid);
+  // Exact resolution, then make it main. Retry both for ~5 s: waking monitors
+  // re-enumerate (new IDs), and a configuration made during that fails
+  // (12-08: the mode change failed 4 times in a row right after the monitors
+  // came back, leaving the display at 800x600 points).
+  for (int i = 0; i < 20; i++) {
+    BOOL exact = HasExactMode(vid, w, h, hidpi), main = CGMainDisplayID() == vid && !AnyMirrored(vid);
+    if (exact && main) break;
+    if (!exact) SetExactMode(vid, w, h, fps, hidpi);
+    if (!main) MakeMain(vid);
     Spin(0.25);
   }
   CGRect vb = CGDisplayBounds(vid);
@@ -433,10 +431,6 @@ static int Start(int argc, const char *argv[]) {
   int w = argc > 2 ? atoi(argv[2]) : EnvInt("SUNSHINE_CLIENT_WIDTH", 0);
   int h = argc > 3 ? atoi(argv[3]) : EnvInt("SUNSHINE_CLIENT_HEIGHT", 0);
   int fps = argc > 4 ? atoi(argv[4]) : EnvInt("SUNSHINE_CLIENT_FPS", 60);
-  // Testing: streams failed (no frames) at 120 Hz; cap the display's refresh.
-  const char *maxEnv = getenv("SVD_MAX_FPS");
-  int maxFps = (maxEnv && atoi(maxEnv) > 0) ? atoi(maxEnv) : 60;
-  if (fps > maxFps) fps = maxFps;
   if (w < 640 || h < 480 || w > 8192 || h > 8192 || fps < 1 || fps > 240) {
     Log(@"bad size %dx%d@%d; leaving the displays alone", w, h, fps);
     return 0;  // never block the stream
