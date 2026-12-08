@@ -298,7 +298,7 @@ If prompts still appear after running this, restart the service (`systemctl --us
 
 ## macOS
 
-Sets up the MacBook as a Sunshine host for Moonlight/Moonbeam. Nothing here starts on its own: run `brew services run sunshine` when you want to stream (and `brew services stop sunshine` after).
+Sets up the MacBook as a Sunshine host for Moonlight/Moonbeam. Nothing here starts on its own: run `brew services run cole-titze/local/sunshine` when you want to stream (and `brew services stop cole-titze/local/sunshine` after).
 
 This only covers streaming. The rest of the MacBook setup lives in [ansible-setup](https://github.com/cole-titze/ansible-setup): tools, iCloud files and keys, and the scheduled jobs (nightly backup, login apps). See `mac-playbooks/macbook-setup.md` there, and run that first on a new Mac.
 
@@ -314,7 +314,7 @@ Requires [Homebrew](https://brew.sh). Every step pauses for confirmation.
 The MacBook keeps privacy grants tight, and Sunshine doesn't change that:
 - **Terminal (where Claude Code runs) and Ansible's Python get Documents access only.** Never iCloud Drive, never Full Disk Access. The nightly backup is built around this (see ansible-setup's `macbook-setup.md`).
 - **Sunshine** gets only what streaming needs: Screen & System Audio Recording, Accessibility and Microphone. No Files & Folders or Full Disk Access.
-- Grant Sunshine's permissions to the **Sunshine** app or binary, not to Terminal, so Terminal doesn't gain screen recording or input control. Start it with `brew services run sunshine` (launchd), not `sunshine` in Terminal, which would make macOS ask on *Terminal's* behalf. If a prompt ever names Terminal, deny it.
+- Grant Sunshine's permissions to the **Sunshine** app or binary, not to Terminal, so Terminal doesn't gain screen recording or input control. Start it with `brew services run cole-titze/local/sunshine` (launchd), not `sunshine` in Terminal, which would make macOS ask on *Terminal's* behalf. If a prompt ever names Terminal, deny it.
 - No AI agents run on the Mac, and nothing here starts automatically.
 
 ### Manual steps
@@ -322,12 +322,13 @@ The MacBook keeps privacy grants tight, and Sunshine doesn't change that:
 - Turn on **Screen Sharing** for your user only (step `20` opens Sharing settings)
 - Allow Sunshine through the firewall (step `12`, asks for your password)
 - Build the virtual-display helper (step `13`, needs the Xcode command line tools), then restart Sunshine
-- Start it with `brew services run sunshine`, set its login at `https://localhost:47990` (save it to Passwords), and pair Moonbeam: add host `10.42.0.60` (port blank, i.e. 47989), then enter the PIN Moonbeam shows on the web UI's PIN tab. The web UI only works on the Mac, so when you're away, enter the PIN through a Moonbeam VNC session to the Mac
+- Start it with `brew services run cole-titze/local/sunshine`, set its login at `https://localhost:47990` (save it to Passwords), and pair Moonbeam: add host `10.42.0.60` (port blank, i.e. 47989), then enter the PIN Moonbeam shows on the web UI's PIN tab. The web UI only works on the Mac, so when you're away, enter the PIN through a Moonbeam VNC session to the Mac
 
 ### Virtual display sized to the client
-Step `13` builds `sunshine-virtual-display` (from `macos/files/sunshine-virtual-display.m`) into `~/.local/bin` and adds it to Sunshine's `global_prep_cmd`. When a stream starts, it creates a virtual display at the client's resolution and frame rate (2752×2064@120 for the iPad, 2796×1290 for the iPhone, and so on) and makes it the main display, which is the one Sunshine streams. When the stream ends, it removes the display and puts the monitors back where they were. It's like Jump Desktop's "fit to client" display, but on stock Sunshine.
+Step `13` builds `sunshine-virtual-display` (from `macos/files/sunshine-virtual-display.m`) into `~/.local/bin` and adds it to Sunshine's `global_prep_cmd`. When a stream starts, it creates a virtual display at the client's resolution and frame rate (2752×2064@120 for the iPad, 2796×1290 for the iPhone, and so on) and mirrors your monitors onto it, which makes it the main display (the one Sunshine streams). Mirroring instead of moving the monitors aside is what makes the mouse and touch work: Sunshine's macOS input sends the pointer to whichever display was main when Sunshine started, and a mirrored monitor shares the virtual display's position and size. Your monitors show the stream while it runs. When the stream ends, it removes the display and restores the monitors' arrangement and resolutions. It's like Jump Desktop's "fit to client" display, but on stock Sunshine.
 - **Quit the app in Moonbeam** (Disconnect and Quit App) to remove it right away. Sunshine runs the undo command only on quit. After a plain disconnect the display stays for 10 minutes so a resume lands on it (iOS disconnects whenever Moonbeam goes to the background), then it's removed. Resuming after that streams your normal monitor until you quit and start the app again. Change the wait with `"SVD_IDLE_MINUTES": "30"` in the `env` block of `~/.config/sunshine/apps.json`
-- Clients 2200 px wide or more get a HiDPI (2×) mode, so the iPad shows 1376×1032 points instead of tiny text. The 1× mode is in System Settings → Displays too
+- Clients 2200 px wide or more get a HiDPI (2×) mode, so the iPad shows 1376×1032 points instead of tiny text; smaller ones get their exact resolution at 1×
+- Start Sunshine while you're logged in and a physical monitor is main (not during a stream). It picks the display for mouse input at startup, and it freezes at startup if the Mac is locked
 - Nothing runs outside a stream. If Sunshine stops mid-stream, the helper removes the display by itself
 - Log: `~/Library/Logs/sunshine-virtual-display.log`. Run it by hand with `sunshine-virtual-display start 2752 2064 120`, `... status` and `... stop`
 - It uses a private macOS API (`CGVirtualDisplay`, the one Jump, BetterDisplay and DeskPad use), so a macOS update can break it. Rerun step `13` after macOS or Xcode updates

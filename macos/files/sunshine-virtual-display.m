@@ -2,7 +2,7 @@
 // client for as long as a Sunshine stream runs.
 //
 //   sunshine-virtual-display start [W H FPS]  create it, make it the main display
-//   sunshine-virtual-display stop             remove it, restore the old layout
+//   sunshine-virtual-display stop             remove it, restore the monitors
 //   sunshine-virtual-display status
 //
 // start/stop are meant for Sunshine's global_prep_cmd (do/undo). W/H/FPS
@@ -156,6 +156,33 @@ static uint32_t OnlineDisplays(CGDirectDisplayID *ids) {
   return n;
 }
 
+static NSDictionary *ModeInfo(CGDisplayModeRef m) {
+  return @{
+    @"w" : @(CGDisplayModeGetWidth(m)),
+    @"h" : @(CGDisplayModeGetHeight(m)),
+    @"pw" : @(CGDisplayModeGetPixelWidth(m)),
+    @"ph" : @(CGDisplayModeGetPixelHeight(m)),
+    @"hz" : @(CGDisplayModeGetRefreshRate(m)),
+  };
+}
+
+// The display's mode matching info, including the 1x/2x duplicates macOS
+// normally hides. NULL if none matches. Caller releases.
+static CGDisplayModeRef FindMode(CGDirectDisplayID d, size_t w, size_t h, size_t pw, size_t ph, double hz) {
+  NSDictionary *opts = @{(__bridge NSString *)kCGDisplayShowDuplicateLowResolutionModes : @YES};
+  CFArrayRef all = CGDisplayCopyAllDisplayModes(d, (__bridge CFDictionaryRef)opts);
+  CGDisplayModeRef found = NULL;
+  for (CFIndex i = 0; all && i < CFArrayGetCount(all) && !found; i++) {
+    CGDisplayModeRef m = (CGDisplayModeRef)CFArrayGetValueAtIndex(all, i);
+    if (CGDisplayModeGetWidth(m) == w && CGDisplayModeGetHeight(m) == h && CGDisplayModeGetPixelWidth(m) == pw &&
+        CGDisplayModeGetPixelHeight(m) == ph && (hz <= 0 || fabs(CGDisplayModeGetRefreshRate(m) - hz) < 1)) {
+      found = CGDisplayModeRetain(m);
+    }
+  }
+  if (all) CFRelease(all);
+  return found;
+}
+
 static NSArray<NSDictionary *> *SnapshotLayout(void) {
   CGDirectDisplayID ids[32];
   uint32_t n = OnlineDisplays(ids);
@@ -163,7 +190,15 @@ static NSArray<NSDictionary *> *SnapshotLayout(void) {
   for (uint32_t i = 0; i < n; i++) {
     if (IsOurs(ids[i])) continue;
     CGRect b = CGDisplayBounds(ids[i]);
-    [out addObject:@{@"id" : @(ids[i]), @"key" : Key(ids[i]), @"x" : @((int)b.origin.x), @"y" : @((int)b.origin.y)}];
+    CGDisplayModeRef m = CGDisplayCopyDisplayMode(ids[i]);
+    [out addObject:@{
+      @"id" : @(ids[i]),
+      @"key" : Key(ids[i]),
+      @"x" : @((int)b.origin.x),
+      @"y" : @((int)b.origin.y),
+      @"mode" : m ? ModeInfo(m) : @{},
+    }];
+    if (m) CGDisplayModeRelease(m);
   }
   return out;
 }
@@ -175,7 +210,7 @@ static NSDictionary *Saved(NSArray<NSDictionary *> *layout, CGDirectDisplayID d)
 }
 
 // ForSession everywhere: never saved, so a crash can't leave macOS remembering
-// the virtual display's arrangement.
+// any of this. Restores mirroring (off), position and resolution.
 static BOOL RestoreLayout(NSArray<NSDictionary *> *layout) {
   CGDirectDisplayID ids[32];
   uint32_t n = OnlineDisplays(ids);
@@ -183,13 +218,38 @@ static BOOL RestoreLayout(NSArray<NSDictionary *> *layout) {
   if (CGBeginDisplayConfiguration(&cfg) != kCGErrorSuccess) return NO;
   for (uint32_t i = 0; i < n; i++) {
     NSDictionary *e = IsOurs(ids[i]) ? nil : Saved(layout, ids[i]);
-    if (e) CGConfigureDisplayOrigin(cfg, ids[i], [e[@"x"] intValue], [e[@"y"] intValue]);
+    if (!e) continue;
+    if (CGDisplayMirrorsDisplay(ids[i]) != kCGNullDirectDisplay) {
+      CGConfigureDisplayMirrorOfDisplay(cfg, ids[i], kCGNullDirectDisplay);
+    }
+    NSDictionary *mi = e[@"mode"];
+    if (mi.count) {
+      CGDisplayModeRef want = FindMode(ids[i], [mi[@"w"] unsignedLongValue], [mi[@"h"] unsignedLongValue],
+                                       [mi[@"pw"] unsignedLongValue], [mi[@"ph"] unsignedLongValue], [mi[@"hz"] doubleValue]);
+      if (want) {
+        CGConfigureDisplayWithDisplayMode(cfg, ids[i], want, NULL);
+        CGDisplayModeRelease(want);
+      }
+    }
+    CGConfigureDisplayOrigin(cfg, ids[i], [e[@"x"] intValue], [e[@"y"] intValue]);
   }
   return CGCompleteDisplayConfiguration(cfg, kCGConfigureForSession) == kCGErrorSuccess;
 }
 
 // The main display is the one at (0,0): put the virtual display there and
-// shift the monitors right by its width, keeping their arrangement.
+// shift the monitors right by its width, keeping their arrangement. (Not
+// mirroring: Sunshine streamed a black screen from a mirror-set master.) The
+// mouse follows only with Sunshine's input aimed at the current main display
+// (sunshine-mouse-main-display.patch, upstream in libvirtualhid #145).
+static BOOL AnyMirrored(CGDirectDisplayID vid) {
+  CGDirectDisplayID ids[32];
+  uint32_t n = OnlineDisplays(ids);
+  for (uint32_t i = 0; i < n; i++) {
+    if (ids[i] != vid && CGDisplayMirrorsDisplay(ids[i]) != kCGNullDirectDisplay) return YES;
+  }
+  return NO;
+}
+
 static BOOL MakeMain(CGDirectDisplayID vid) {
   CGRect vb = CGDisplayBounds(vid);
   CGDirectDisplayID ids[32];
@@ -199,10 +259,36 @@ static BOOL MakeMain(CGDirectDisplayID vid) {
   CGConfigureDisplayOrigin(cfg, vid, 0, 0);
   for (uint32_t i = 0; i < n; i++) {
     if (ids[i] == vid) continue;
+    // macOS can remember mirroring for this set of displays; never mirror.
+    CGConfigureDisplayMirrorOfDisplay(cfg, ids[i], kCGNullDirectDisplay);
     CGRect b = CGDisplayBounds(ids[i]);
     CGConfigureDisplayOrigin(cfg, ids[i], (int)(b.origin.x + vb.size.width), (int)b.origin.y);
   }
   return CGCompleteDisplayConfiguration(cfg, kCGConfigureForSession) == kCGErrorSuccess;
+}
+
+// macOS picks its own default mode for a new display from its size (it chose
+// 800x600 pixels for a 1600x1200 one), so set the exact one.
+static BOOL SetExactMode(CGDirectDisplayID vid, int w, int h, int fps, BOOL hidpi) {
+  size_t pw = (size_t)w, ph = (size_t)h;
+  CGDisplayModeRef m = FindMode(vid, hidpi ? pw / 2 : pw, hidpi ? ph / 2 : ph, pw, ph, fps);
+  if (!m) m = FindMode(vid, hidpi ? pw / 2 : pw, hidpi ? ph / 2 : ph, pw, ph, 0);
+  if (!m) return NO;
+  CGDisplayConfigRef cfg;
+  BOOL ok = NO;
+  if (CGBeginDisplayConfiguration(&cfg) == kCGErrorSuccess) {
+    CGConfigureDisplayWithDisplayMode(cfg, vid, m, NULL);
+    ok = CGCompleteDisplayConfiguration(cfg, kCGConfigureForSession) == kCGErrorSuccess;
+  }
+  CGDisplayModeRelease(m);
+  return ok;
+}
+
+static BOOL HasExactMode(CGDirectDisplayID vid, int w, int h) {
+  CGDisplayModeRef m = CGDisplayCopyDisplayMode(vid);
+  BOOL ok = m && CGDisplayModeGetPixelWidth(m) == (size_t)w && CGDisplayModeGetPixelHeight(m) == (size_t)h;
+  if (m) CGDisplayModeRelease(m);
+  return ok;
 }
 
 static void Spin(double s) { [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:s]]; }
@@ -226,7 +312,8 @@ static CGVirtualDisplay *CreateDisplay(int w, int h, int fps, BOOL hidpi) {
     desc.name = @"Sunshine Virtual Display";
     desc.maxPixelsWide = (unsigned)w;
     desc.maxPixelsHigh = (unsigned)h;
-    desc.sizeInMillimeters = CGSizeMake(w * 25.4 / 220.0, h * 25.4 / 220.0);  // ~220 ppi, Retina-class
+    double ppi = hidpi ? 220 : 110;  // Retina-class for 2x, desktop-monitor-class for 1x
+    desc.sizeInMillimeters = CGSizeMake(w * 25.4 / ppi, h * 25.4 / ppi);
     desc.vendorID = kVendor;
     desc.productID = kProduct;
     desc.serialNum = serial;
@@ -256,9 +343,10 @@ static int Hold(int w, int h, int fps, pid_t sunshine) {
   WakeDisplays();
   NSArray *before = SnapshotLayout();
 
-  // HiDPI (2x) when both sides halve evenly, so text isn't tiny on a phone or
-  // tablet; the full-resolution 1x mode is offered too.
-  BOOL hidpi = (w % 2 == 0 && h % 2 == 0 && w >= 2200);
+  // HiDPI (2x) for big phone/tablet resolutions, so text isn't tiny; the
+  // full-resolution 1x mode is offered too.
+  const char *hidpiEnv = getenv("SVD_HIDPI");  // testing: "0" turns 2x off
+  BOOL hidpi = (w % 2 == 0 && h % 2 == 0 && w >= 2200) && !(hidpiEnv && atoi(hidpiEnv) == 0);
   CGVirtualDisplay *display = CreateDisplay(w, h, fps, hidpi);
   if (!display) {
     ClearState();
@@ -266,13 +354,22 @@ static int Hold(int w, int h, int fps, pid_t sunshine) {
   }
   CGDirectDisplayID vid = display.displayID;
 
-  // Make it the main display. Retry for ~5 s: waking monitors re-enumerate
-  // (new IDs), and a configuration made during that fails.
-  for (int i = 0; i < 20 && CGMainDisplayID() != vid; i++) {
+  // Exact resolution, then make it main. Retry for ~5 s:
+  // waking monitors re-enumerate (new IDs), and a configuration made during
+  // that fails.
+  // (The size given above already makes macOS pick this mode; this is a
+  // backstop, kept short so "start" returns before Sunshine gives up.)
+  for (int i = 0; i < 4 && !HasExactMode(vid, w, h); i++) {
+    SetExactMode(vid, w, h, fps, hidpi);
+    Spin(0.25);
+  }
+  for (int i = 0; i < 20 && (CGMainDisplayID() != vid || AnyMirrored(vid)); i++) {
     MakeMain(vid);
     Spin(0.25);
   }
-  Log(@"display %u: %dx%d@%d hidpi=%d main=%d sunshine=%d", vid, w, h, fps, hidpi, CGMainDisplayID() == vid, sunshine);
+  CGRect vb = CGDisplayBounds(vid);
+  Log(@"display %u: %dx%d@%d hidpi=%d (%gx%g points) main=%d sunshine=%d", vid, w, h, fps, hidpi,
+      vb.size.width, vb.size.height, CGMainDisplayID() == vid, sunshine);
   [[NSString stringWithFormat:@"%u", vid] writeToFile:[StateDir() stringByAppendingPathComponent:@"ready"]
                                            atomically:YES encoding:NSUTF8StringEncoding error:nil];
 
@@ -336,6 +433,10 @@ static int Start(int argc, const char *argv[]) {
   int w = argc > 2 ? atoi(argv[2]) : EnvInt("SUNSHINE_CLIENT_WIDTH", 0);
   int h = argc > 3 ? atoi(argv[3]) : EnvInt("SUNSHINE_CLIENT_HEIGHT", 0);
   int fps = argc > 4 ? atoi(argv[4]) : EnvInt("SUNSHINE_CLIENT_FPS", 60);
+  // Testing: streams failed (no frames) at 120 Hz; cap the display's refresh.
+  const char *maxEnv = getenv("SVD_MAX_FPS");
+  int maxFps = (maxEnv && atoi(maxEnv) > 0) ? atoi(maxEnv) : 60;
+  if (fps > maxFps) fps = maxFps;
   if (w < 640 || h < 480 || w > 8192 || h > 8192 || fps < 1 || fps > 240) {
     Log(@"bad size %dx%d@%d; leaving the displays alone", w, h, fps);
     return 0;  // never block the stream

@@ -21,5 +21,5 @@ open "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapt
 open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
 
 echo "If sunshine isn't listed, use + and add: $(readlink -f "$(brew --prefix)/opt/sunshine/bin/sunshine")"
-echo "After granting, restart it: brew services stop sunshine && brew services run sunshine"
+echo "After granting, restart it: brew services stop cole-titze/local/sunshine && brew services run cole-titze/local/sunshine"
 echo "11-sunshine-permissions complete"
