@@ -305,9 +305,13 @@ static void ClearState(void) {
 }
 
 static CGVirtualDisplay *CreateDisplay(int w, int h, int fps, BOOL hidpi) {
-  // The serial only has to be unique among live virtual displays; try another
-  // if a removed one hasn't gone away yet.
-  for (unsigned serial = 1; serial <= 3; serial++) {
+  // macOS remembers a display's mode by vendor/product/serial and reapplies
+  // it, and the in-process mode list can be too stale to change it back (a
+  // 2796x1290 display came up at the 1600x1200 of the one before). So each
+  // size and scale gets its own serial. Try the next one if a removed display
+  // with the same serial hasn't gone away yet.
+  unsigned base = ((unsigned)w << 17) ^ ((unsigned)h << 2) ^ (hidpi ? 1 : 0);
+  for (unsigned serial = base; serial < base + 3; serial++) {
     CGVirtualDisplayDescriptor *desc = [CGVirtualDisplayDescriptor new];
     desc.queue = dispatch_get_main_queue();
     desc.name = @"Sunshine Virtual Display";
@@ -330,7 +334,7 @@ static CGVirtualDisplay *CreateDisplay(int w, int h, int fps, BOOL hidpi) {
     [modes addObject:[[CGVirtualDisplayMode alloc] initWithWidth:w height:h refreshRate:fps]];
     settings.modes = modes;
     if (display && [display applySettings:settings] && display.displayID) return display;
-    Log(@"could not create the virtual display with serial %u", serial);
+    Log(@"could not create the virtual display with serial %#x", serial);
   }
   return nil;
 }
