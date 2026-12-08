@@ -13,7 +13,9 @@ ContainerName=qrl-miner
 Image=ghcr.io/cole-titze/containers/qrl-miner:latest
 # Pulls the weekly-rebuilt image daily via podman-auto-update.timer (enabled by step 40)
 AutoUpdate=registry
-# XMRig HTTP API (read-only without a token), localhost only, for the widget
+# XMRig HTTP API, localhost only, for the widget. Read-only (restricted), and it needs
+# QRL_API_TOKEN as a Bearer token: XMRig sends Access-Control-Allow-Origin: *, so
+# without one any web page open in a browser here could read the miner's stats.
 PublishPort=127.0.0.1:18088:18088
 # Hardening. The image runs XMRig as an unprivileged user (uid 1000, which rootless
 # Podman maps to a subuid, not to you) and it needs no capabilities: huge pages come
@@ -24,15 +26,21 @@ NoNewPrivileges=true
 ReadOnly=true
 Memory=4G
 PidsLimit=64
-# WALLET_ADDRESS (required); optional MINING_POOL, QRL_THREADS (default 12)
+# WALLET_ADDRESS (required), QRL_API_TOKEN (step 40 generates it); optional MINING_POOL, QRL_THREADS (default 12)
 EnvironmentFile=%h/.config/qrl-miner/qrl-miner.env
 # Override the image CMD to cap threads. Ryzen 7 3700X = 8 cores / 16 threads;
 # 12 mining threads leaves 2 full cores (4 threads) for games/Sunshine. Huge pages come from the host's
 # vm.nr_hugepages pool (files/qrl-miner/90-hugepages.conf); no privileges needed.
-# --tls encrypts the pool connection (HeroMiners speaks TLS on the same port), so
-# nobody on the network path can redirect the hashrate. MINING_POOL must support TLS.
+# --tls encrypts the pool connection (HeroMiners speaks TLS on the same port), so it
+# can't be read or changed by a passive observer. It is NOT authenticated: XMRig checks
+# no CA chain or hostname, only a --tls-fingerprint pin, and we don't pin because the
+# pool's cert is a 90-day Let's Encrypt cert for de.qrl.herominers.com (a renewal would
+# stop mining). Someone on the network path could still impersonate the pool and take
+# the hashrate; the container hardening above limits what crafted pool data can do.
+# MINING_POOL must support TLS.
+# The API token is passed only when set: an empty one would lock the widget out.
 # ($$ escapes $ from systemd so the container's shell expands it.)
-Exec=sh -c 'exec xmrig --donate-level 1 --tls -o "$${MINING_POOL:-qrl.herominers.com:1166}" -u "$$WALLET_ADDRESS" -p x -k --algo rx/qrl --cpu-priority 1 --threads "$${QRL_THREADS:-12}" --http-host 0.0.0.0 --http-port 18088'
+Exec=sh -c 'exec xmrig --donate-level 1 --tls -o "$${MINING_POOL:-qrl.herominers.com:1166}" -u "$$WALLET_ADDRESS" -p x -k --algo rx/qrl --cpu-priority 1 --threads "$${QRL_THREADS:-12}" --http-host 0.0.0.0 --http-port 18088 $${QRL_API_TOKEN:+--http-access-token "$$QRL_API_TOKEN"}'
 
 [Service]
 Restart=always

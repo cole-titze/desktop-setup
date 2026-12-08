@@ -41,6 +41,16 @@ if ! grep -qE '^WALLET_ADDRESS=.+' "$ENV_FILE"; then
   fi
 fi
 
+# API token for XMRig's local HTTP API (keeps web pages from reading the stats)
+if ! grep -qE '^QRL_API_TOKEN=.+' "$ENV_FILE"; then
+  token=$(od -An -tx1 -N24 /dev/urandom | tr -d ' \n')
+  if grep -q '^QRL_API_TOKEN=' "$ENV_FILE"; then
+    sed -i "s|^QRL_API_TOKEN=.*|QRL_API_TOKEN=$token|" "$ENV_FILE"
+  else
+    echo "QRL_API_TOKEN=$token" >> "$ENV_FILE"
+  fi
+fi
+
 # 3. Quadlet
 mkdir -p "$QUADLET_DIR"
 install -m 0644 "$SRC/qrl-miner.container" "$QUADLET_DIR/qrl-miner.container"

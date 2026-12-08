@@ -34,6 +34,7 @@ MARKER="$RUNDIR/qrl-miner-paused-by-watcher"
 BUSY_FILE="$RUNDIR/qrl-miner-busy"         # watcher's current pause reason, for status/on
 WATCH_UNIT=qrl-miner-gamewatch.service
 API=http://127.0.0.1:18088/2/summary
+ENV_FILE="$HOME/.config/qrl-miner/qrl-miner.env"   # QRL_API_TOKEN for the API (read, never sourced)
 POLL=2
 # Resume only after nothing has been busy for this long. Covers Steam/SKSE/Proton
 # swapping reaper processes mid-launch (~5 s gap seen with Skyrim).
@@ -216,7 +217,12 @@ cmd_status() {
   if [[ -e "$FLAG" ]]; then
     state=off
   elif is_active; then
-    summary=$(curl -sf --max-time 2 "$API" || true)
+    local token
+    token=$(sed -n 's/^QRL_API_TOKEN=//p' "$ENV_FILE" 2>/dev/null | tail -n 1)
+    # Header from stdin, so the token never shows in ps. No token = no header:
+    # XMRig rejects any Authorization header when it has no token configured.
+    summary=$( { [[ -n "$token" ]] && printf 'Authorization: Bearer %s\n' "$token"; } \
+      | curl -sf --max-time 2 -H @- "$API" || true)
     state=mining
   elif [[ -e "$MARKER" ]]; then
     state=paused
