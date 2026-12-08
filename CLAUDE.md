@@ -89,7 +89,7 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 
 **macOS step numbering:**
 - `00` — Homebrew check
-- `10–12` — Sunshine (Homebrew), its privacy permissions, and its firewall rule
+- `10–13` — Sunshine (Homebrew), its privacy permissions, its firewall rule, and the virtual display sized to the client (`13` builds `files/sunshine-virtual-display.m` to `~/.local/bin` and adds it to `global_prep_cmd`)
 - `20` — Screen Sharing check (the lock-screen path)
 
 ## Key conventions
@@ -120,6 +120,7 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 - MacBook privacy grants: Terminal (Claude Code) and Ansible's Python get **Documents only**, never iCloud Drive or Full Disk Access. Sunshine gets only Screen Recording, Accessibility and Microphone, granted to Sunshine itself, never to Terminal. Don't write steps that widen any of this.
 - macOS ships bash 3.2: no `mapfile`, `declare -A` or `${var,,}` in `macos/` scripts. Check them with `/bin/bash -n`.
 - TCC privacy grants (Screen Recording, Accessibility) and Screen Sharing can't be scripted on macOS without MDM; steps open the right System Settings pane with `open "x-apple.systempreferences:..."` and explain what to switch on.
+- `files/sunshine-virtual-display.m` (private `CGVirtualDisplay` API): `start` spawns a detached `hold` process that owns the display (it exists only while a process holds it) and returns once it's the main display; Sunshine streams the main display when `output_name` is blank. Facts found while testing on macOS 27.2: macOS won't remove a virtual display, or apply a layout change, while every physical monitor is asleep (the display lingers after its process dies, and a new one with the same vendor/product/serial fails with display ID 0), so `hold` declares user activity first. Monitors waking from sleep can get **new display IDs**, so the saved layout is matched by vendor/model/serial too, and making the virtual display main is retried. Layout changes use `kCGConfigureForSession` so nothing is saved. Sunshine runs `undo` only on app quit, not on disconnect, so `hold` treats "Sunshine holds no power assertion" (it holds one only while capturing) as disconnected and removes the display after `SVD_IDLE_MINUTES` (default 10). Testing it rearranges the user's screens for a few seconds: say so first
 - Sunshine on macOS can't see or type into the lock screen (it lives in the user session, and the password field uses secure input). Unlocking goes through Apple's Screen Sharing (VNC, port 5900), e.g. as a VNC host in Moonbeam, then streaming starts with Sunshine. After a restart with FileVault, nothing remote works until the pre-boot password is entered.
 
 ## Post-bootstrap manual steps
@@ -143,5 +144,6 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 1. Grant Sunshine Screen & System Audio Recording, Accessibility and Microphone
 2. Turn on Screen Sharing (your user only)
 2b. Allow Sunshine through the firewall (step `12`); redo it and the grants after `brew upgrade sunshine`
+2c. Build the virtual-display helper (step `13`); rerun it after macOS or Xcode updates
 3. Start Sunshine with `brew services run sunshine` (not from Terminal), set its login at `https://localhost:47990`, pair Moonbeam
 4. In Moonbeam, add the Mac as a VNC host too, for unlocking

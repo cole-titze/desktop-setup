@@ -321,7 +321,17 @@ The MacBook keeps privacy grants tight, and Sunshine doesn't change that:
 - Grant Sunshine **Screen & System Audio Recording**, **Accessibility** and **Microphone** (step `11` opens the panes)
 - Turn on **Screen Sharing** for your user only (step `20` opens Sharing settings)
 - Allow Sunshine through the firewall (step `12`, asks for your password)
+- Build the virtual-display helper (step `13`, needs the Xcode command line tools), then restart Sunshine
 - Start it with `brew services run sunshine`, set its login at `https://localhost:47990` (save it to Passwords), and pair Moonbeam: add host `10.42.0.60` (port blank, i.e. 47989), then enter the PIN Moonbeam shows on the web UI's PIN tab. The web UI only works on the Mac, so when you're away, enter the PIN through a Moonbeam VNC session to the Mac
+
+### Virtual display sized to the client
+Step `13` builds `sunshine-virtual-display` (from `macos/files/sunshine-virtual-display.m`) into `~/.local/bin` and adds it to Sunshine's `global_prep_cmd`. When a stream starts, it creates a virtual display at the client's resolution and frame rate (2752×2064@120 for the iPad, 2796×1290 for the iPhone, and so on) and makes it the main display, which is the one Sunshine streams. When the stream ends, it removes the display and puts the monitors back where they were. It's like Jump Desktop's "fit to client" display, but on stock Sunshine.
+- **Quit the app in Moonbeam** (Disconnect and Quit App) to remove it right away. Sunshine runs the undo command only on quit. After a plain disconnect the display stays for 10 minutes so a resume lands on it (iOS disconnects whenever Moonbeam goes to the background), then it's removed. Resuming after that streams your normal monitor until you quit and start the app again. Change the wait with `"SVD_IDLE_MINUTES": "30"` in the `env` block of `~/.config/sunshine/apps.json`
+- Clients 2200 px wide or more get a HiDPI (2×) mode, so the iPad shows 1376×1032 points instead of tiny text. The 1× mode is in System Settings → Displays too
+- Nothing runs outside a stream. If Sunshine stops mid-stream, the helper removes the display by itself
+- Log: `~/Library/Logs/sunshine-virtual-display.log`. Run it by hand with `sunshine-virtual-display start 2752 2064 120`, `... status` and `... stop`
+- It uses a private macOS API (`CGVirtualDisplay`, the one Jump, BetterDisplay and DeskPad use), so a macOS update can break it. Rerun step `13` after macOS or Xcode updates
+- macOS won't remove a virtual display while every physical monitor is asleep, because it would be the last active display. The helper wakes the monitors (as a key press would) before it adds or removes the display. If a stale "Sunshine Virtual Display" is ever left over, waking the Mac (`caffeinate -u -t 2`) clears it
 
 ### The lock screen
 Sunshine runs inside your logged-in session. When the Mac is locked, the stream shows black or freezes, and Sunshine's keystrokes can't reach the password field. After a restart, Sunshine isn't running at all, because nobody is logged in. Apple's Screen Sharing works at the lock screen, so:
