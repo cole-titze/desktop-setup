@@ -25,8 +25,15 @@ set_game_resolution() {
     done
 }
 
-if [ -f "$STATE_FILE" ]; then
-    rm "$STATE_FILE"
+# No argument toggles (the Desktop shortcut). sunshine-display passes on/off
+# explicitly so a stale state file can never flip it the wrong way.
+ACTION="${1:-}"
+if [ -z "$ACTION" ]; then
+    if [ -f "$STATE_FILE" ]; then ACTION=off; else ACTION=on; fi
+fi
+
+if [ "$ACTION" = off ]; then
+    rm -f "$STATE_FILE"
     kscreen-doctor output.$OUTPUT_PRIMARY.enable \
                    output.$OUTPUT_SECONDARY.enable output.$OUTPUT_SECONDARY.mode.1920x1080@60 \
                    output.$OUTPUT_SELF.enable \
@@ -35,10 +42,15 @@ if [ -f "$STATE_FILE" ]; then
     # output, so a priority set in the same atomic call as .enable is ignored.
     kscreen-doctor output.$OUTPUT_PRIMARY.priority.1 output.$OUTPUT_SECONDARY.priority.2
     set_game_resolution 2560 1440
-else
+elif [ "$ACTION" = on ]; then
     touch "$STATE_FILE"
-    kscreen-doctor output.$OUTPUT_PRIMARY.disable \
+    rm -f /tmp/ipad-stream-mode  # the other device's mode is replaced, not stacked
+    kscreen-doctor output.$OUTPUT_SELF.enable \
+                   output.$OUTPUT_PRIMARY.disable \
                    output.$OUTPUT_SECONDARY.disable \
                    output.$OUTPUT_VIRTUAL_OTHER.disable
     set_game_resolution 2796 1290
+else
+    echo "usage: $(basename "$0") [on|off]" >&2
+    exit 2
 fi
