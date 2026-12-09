@@ -4,8 +4,8 @@ export XDG_RUNTIME_DIR="/run/user/$(id -u)"
 
 OUTPUT_PRIMARY="DP-1"
 OUTPUT_SECONDARY="HDMI-A-1"
-OUTPUT_SELF="DP-2"          # iPad virtual display; explicitly re-enabled too, in case the iPhone toggle turned it off
-OUTPUT_VIRTUAL_OTHER="DP-3"  # iPhone virtual display; always-enabled, must be disabled too or Sunshine sees both virtuals
+OUTPUT_SELF="DP-2"          # iPad virtual display; enabled only while streaming to the iPad
+OUTPUT_VIRTUAL_OTHER="DP-3"  # iPhone virtual display; disabled too, or Sunshine sees both virtuals
 
 STATE_FILE="/tmp/ipad-stream-mode"
 
@@ -33,11 +33,13 @@ if [ -z "$ACTION" ]; then
 fi
 
 if [ "$ACTION" = off ]; then
+    # Both virtual displays go off too: when not streaming they only let the
+    # mouse and windows wander onto screens nobody can see.
     rm -f "$STATE_FILE"
     kscreen-doctor output.$OUTPUT_PRIMARY.enable \
                    output.$OUTPUT_SECONDARY.enable output.$OUTPUT_SECONDARY.mode.1920x1080@60 \
-                   output.$OUTPUT_SELF.enable \
-                   output.$OUTPUT_VIRTUAL_OTHER.enable
+                   output.$OUTPUT_SELF.disable \
+                   output.$OUTPUT_VIRTUAL_OTHER.disable
     # Must be a separate call: KWin re-derives priority as part of enabling an
     # output, so a priority set in the same atomic call as .enable is ignored.
     kscreen-doctor output.$OUTPUT_PRIMARY.priority.1 output.$OUTPUT_SECONDARY.priority.2

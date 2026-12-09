@@ -39,7 +39,7 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 
 **Bazzite step numbering:**
 - `05` — iPad resolution toggle script + Desktop shortcut
-- `06` — Monitors-on-startup autostart script (forces physical monitors back on at every login)
+- `06` — Monitors-on-startup autostart script (forces physical monitors back on, and the virtual displays off, at every login)
 - `07` — iPhone virtual-display toggle script + Desktop shortcut (mirrors 05, separate state file)
 - `08.0` — Sunshine KDE portal pre-authorization (remote-desktop + screencast) so Moonlight can connect without a local accept prompt each session
 - `08.1` — Sunshine apps: Desktop + Steam Big Picture with cover art (`files/sunshine/`)
@@ -47,6 +47,7 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 - `08.3` — `~/scripts/sunshine-display` + Sunshine's `global_prep_cmd` and `output_name` in `sunshine.conf`: a stream from the iPad (4:3) or iPhone (~2.17:1) switches to its virtual display and back when the app quits
 - `09` — KWin custom tile layouts (Shift+drag snap zones): DP-1 two side-by-side halves, vertical HDMI-A-1 two stacked halves
 - `10–15` — Dev toolchain (rpm-ostree CLI tools, gh, .NET, nvm/Node, VS Code, Claude Code, SSH)
+- `16` — Desktop apps (system Flatpaks from Flathub): Discord, Spotify, Flatseal, Warehouse, Kontainer, Haruna. Apps Bazzite ships, and ones another step installs (VS Code, LIMO, OpenRGB), aren't listed
 - `14.1` — Claude Code Remote Control: `claude-rc` user service (`claude remote-control` in `~`, starts at boot via linger, no window) so sessions can be opened from the Claude phone app and `~/scripts/claude-rcctl`
 - `20–22` — Minecraft Bedrock server (Podman) + systemd + backup hook
 - `23` — `~/scripts/bedrockctl` (Minecraft server status/players/start/stop, for the Services widget) and a polkit rule letting this user start/stop `bedrock.service` without a password
@@ -64,9 +65,9 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 **`bazzite/files/` directory:**
 - `resolution-toggle.sh` — toggles DP-1 and HDMI-A-1 on/off for iPad Sunshine streaming; also writes `iSize W`/`iSize H` into `SkyrimPrefs.ini` and `Fallout4Prefs.ini` (2752x2064 entering iPad-stream mode, 2560x1440 — DP-1 native — restoring physical monitors), since SKSE/F4SE bypass the Bethesda launcher's resolution picker entirely (see below); installed to `~/scripts/`
 - `resolution-toggle.desktop` — KDE desktop shortcut for the toggle script; installed to `~/Desktop/` and trusted via `gio`
-- `iphone-resolution-toggle.sh` — same toggle pattern as `resolution-toggle.sh` but for iPhone Sunshine streaming (DP-3), including the same game-resolution sync (2796x1290 entering iPhone-stream mode); uses its own state file (`/tmp/iphone-stream-mode`) so it can be run independently of the iPad toggle; installed to `~/scripts/`. Both toggle scripts take an optional `on`/`off` (no argument toggles, for the Desktop shortcuts); `on` also enables its own virtual output and clears the other device's state file
+- `iphone-resolution-toggle.sh` — same toggle pattern as `resolution-toggle.sh` but for iPhone Sunshine streaming (DP-3), including the same game-resolution sync (2796x1290 entering iPhone-stream mode); uses its own state file (`/tmp/iphone-stream-mode`) so it can be run independently of the iPad toggle; installed to `~/scripts/`. Both toggle scripts take an optional `on`/`off` (no argument toggles, for the Desktop shortcuts); `on` enables its own virtual output alone and clears the other device's state file; `off` turns the physical monitors on and **both** virtual outputs off (since 12-08: off-screen virtual displays let the mouse and windows wander where nobody can see them, and cost GPU time). With the virtuals off Sunshine's startup probe falls back to DP-1, and a client that doesn't match (e.g. the MacBook) streams the physical desktop
 - `iphone-resolution-toggle.desktop` — KDE desktop shortcut for the iPhone toggle script; installed to `~/Desktop/` and trusted via `gio`
-- `monitors-on-startup.sh` — force-enables DP-1/HDMI-A-1, fixes DP-1 as primary, and repositions both DP-2 (iPad) and DP-3 (iPhone) virtual displays at every login; installed to `~/scripts/`
+- `monitors-on-startup.sh` — force-enables DP-1/HDMI-A-1, fixes DP-1 as primary and positions them, and disables both virtual displays (DP-2 iPad, DP-3 iPhone) at every login; installed to `~/scripts/`
 - `monitors-on-startup.desktop` — XDG autostart entry for the above; installed to `~/.config/autostart/`
 - `bedrock.service`, `bedrock-backup.conf`, `bedrock-backup.sh`, `bedrock.env` — same Minecraft assets as Kubuntu but for Podman
 - `qrl-miner/qrl-miner.container` — rootless Quadlet for `ghcr.io/cole-titze/containers/qrl-miner` (XMRig, image source in the `cole-titze/containers` repo). `Exec=` overrides the image CMD to cap threads via `QRL_THREADS` (default 12 = 2 cores free on the 3700X); `$` is written `$$` so systemd doesn't expand it before the container shell does. `AutoUpdate=registry` only works because step 40 enables `podman-auto-update.timer`. Wallet and `QRL_API_TOKEN` live in `~/.config/qrl-miner/qrl-miner.env` (from `qrl-miner.env.example`; step 40 generates the token), never in the repo. The token guards XMRig's HTTP API, which sends `Access-Control-Allow-Origin: *` (without it any web page could read the stats); it's passed only when set, since an empty `--http-access-token` locks everyone out. `--tls` encrypts but does not authenticate the pool: XMRig checks no CA or hostname, only a `--tls-fingerprint` pin, and the pool's 90-day cert (for `de.qrl.herominers.com`) makes pinning impractical. Logs: `journalctl --user -u qrl-miner -f`

@@ -1,5 +1,6 @@
 #!/bin/bash
-# Force physical monitors on and DP-1 primary at every login. KWin overwrites
+# Force physical monitors on, DP-1 primary and the virtual displays off at
+# every login. KWin overwrites
 # its saved output layout with whatever the live enabled/disabled state was
 # the last time this exact set of outputs was connected -- so if the machine
 # is shut down or rebooted while resolution-toggle.sh or
@@ -20,14 +21,12 @@ OUTPUT_VIRTUAL_IPHONE="DP-3"
 sleep 8
 
 kscreen-doctor output.$OUTPUT_PRIMARY.enable output.$OUTPUT_SECONDARY.enable \
-               output.$OUTPUT_VIRTUAL_IPAD.enable output.$OUTPUT_VIRTUAL_IPHONE.enable
+               output.$OUTPUT_VIRTUAL_IPAD.disable output.$OUTPUT_VIRTUAL_IPHONE.disable
 kscreen-doctor output.$OUTPUT_PRIMARY.priority.1 \
-               output.$OUTPUT_SECONDARY.priority.2 \
-               output.$OUTPUT_VIRTUAL_IPAD.priority.3 \
-               output.$OUTPUT_VIRTUAL_IPHONE.priority.4
+               output.$OUTPUT_SECONDARY.priority.2
 kscreen-doctor output.$OUTPUT_PRIMARY.position.0,0 \
-               output.$OUTPUT_SECONDARY.position.1707,0 \
-               output.$OUTPUT_VIRTUAL_IPAD.position.2787,0 \
-               output.$OUTPUT_VIRTUAL_IPHONE.position.4011,0
+               output.$OUTPUT_SECONDARY.position.1707,0
 
+# The virtual displays stay off until a stream needs one: sunshine-display
+# (or a Desktop toggle) enables just that one, alone, so it sits at 0,0.
 rm -f /tmp/ipad-stream-mode /tmp/iphone-stream-mode
