@@ -349,8 +349,9 @@ static int Hold(int w, int h, int fps, pid_t sunshine) {
   NSArray *before = SnapshotLayout();
 
   // HiDPI (2x) for big phone/tablet resolutions, so text isn't tiny; the
-  // full-resolution 1x mode is offered too.
-  BOOL hidpi = w % 2 == 0 && h % 2 == 0 && w >= 2200;
+  // full-resolution 1x mode is offered too. Judged by the longer side, so a
+  // phone held vertically (1290x2796) gets 2x like it does sideways.
+  BOOL hidpi = w % 2 == 0 && h % 2 == 0 && MAX(w, h) >= 2200;
   CGVirtualDisplay *display = CreateDisplay(w, h, fps, hidpi);
   if (!display) {
     ClearState();
