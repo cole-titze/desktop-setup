@@ -3,16 +3,17 @@ set -euo pipefail
 
 echo "==> Allowing Sunshine through the macOS firewall"
 
-# The Homebrew build is ad-hoc signed, so the firewall doesn't trust it and
-# silently blocks Moonlight/Moonbeam until someone answers the "Allow incoming
-# connections?" prompt on the Mac's screen. Allow it up front instead.
-# The rule is per binary path, which changes with every `brew upgrade sunshine`:
-# rerun this step after upgrading.
+# The app is Developer ID signed, so with the firewall's default "allow
+# signed software" it's already let in (12-08: "Incoming connection to
+# /Applications/Sunshine.app is permitted" without this step). Adding it
+# explicitly covers a firewall set to block everything not listed.
 FW=/usr/libexec/ApplicationFirewall/socketfilterfw
-BIN="$(readlink -f "$(brew --prefix)/opt/sunshine/bin/sunshine")"
+BIN=/Applications/Sunshine.app
 
 if [[ "$("$FW" --getglobalstate)" != *"enabled"* ]]; then
   echo "Firewall is off; nothing to do."
+elif "$FW" --getappblocked "$BIN" 2>/dev/null | grep -q 'is permitted'; then
+  echo "Sunshine is already allowed."
 else
   sudo "$FW" --add "$BIN"
   sudo "$FW" --unblockapp "$BIN"

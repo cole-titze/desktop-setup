@@ -20,6 +20,6 @@ MSG
 open "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
 open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
 
-echo "If sunshine isn't listed, use + and add: $(readlink -f "$(brew --prefix)/opt/sunshine/bin/sunshine")"
-echo "After granting, restart it: brew services stop cole-titze/local/sunshine && brew services run cole-titze/local/sunshine"
+echo "If Sunshine isn't listed, use + and add /Applications/Sunshine.app (dragging it in from Finder works too)."
+echo "After granting, restart it: pkill -x Sunshine; open -a Sunshine"
 echo "11-sunshine-permissions complete"

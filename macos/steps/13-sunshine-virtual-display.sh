@@ -36,6 +36,6 @@ else
   echo "Added global_prep_cmd to $CONF"
 fi
 
-echo "Restart Sunshine to pick it up: brew services stop cole-titze/local/sunshine && brew services run cole-titze/local/sunshine"
+echo "Restart Sunshine to pick it up: pkill -x Sunshine; open -a Sunshine"
 echo "Log: ~/Library/Logs/sunshine-virtual-display.log"
 echo "13-sunshine-virtual-display complete"

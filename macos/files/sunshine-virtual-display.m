@@ -240,7 +240,7 @@ static BOOL RestoreLayout(NSArray<NSDictionary *> *layout) {
 // shift the monitors right by its width, keeping their arrangement. (Not
 // mirroring: Sunshine streamed a black screen from a mirror-set master.) The
 // mouse follows only with Sunshine's input aimed at the current main display
-// (sunshine-mouse-main-display.patch, upstream in libvirtualhid #145).
+// (libvirtualhid #145, in Sunshine v2026.1208+).
 static BOOL AnyMirrored(CGDirectDisplayID vid) {
   CGDirectDisplayID ids[32];
   uint32_t n = OnlineDisplays(ids);

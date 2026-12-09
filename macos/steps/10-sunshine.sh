@@ -1,55 +1,65 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "==> Installing Sunshine (Homebrew)"
+echo "==> Installing Sunshine (LizardByte's notarized app)"
 
 # Sunshine on macOS is experimental upstream: gamepads may not work, and
 # Moonlight clients don't forward Command (Right Option acts as Command).
 #
-# Built from source with one local patch (files/sunshine-mouse-main-display.patch):
-# the official build aims the mouse at the display that was main when Sunshine
-# started, so with the virtual display (step 13) the pointer misses the stream.
-# Fixed upstream in libvirtualhid #145; once a Sunshine release has it, go back
-# to the plain formula (brew uninstall sunshine && brew install
-# lizardbyte/homebrew/sunshine) and drop the patch and the local tap.
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PATCH="$ROOT_DIR/files/sunshine-mouse-main-display.patch"
-brew tap LizardByte/homebrew
-# Homebrew 7+ only loads third-party formulas you trust; trust just this one
-brew trust --formula lizardbyte/homebrew/sunshine
-brew tap-new --no-git cole-titze/local >/dev/null 2>&1 || true
-LOCAL_FORMULA="$(brew --repository cole-titze/local)/Formula/sunshine.rb"
-mkdir -p "$(dirname "$LOCAL_FORMULA")"
-# The official formula plus the patch, without its bottles (they're unpatched)
-/usr/bin/python3 - "$(brew formula lizardbyte/homebrew/sunshine)" "$LOCAL_FORMULA" "$PATCH" \
-  "$(shasum -a 256 "$PATCH" | cut -d' ' -f1)" <<'PY'
-import re, sys
-src, dst, patch, sha = sys.argv[1:]
-s = open(src).read()
-anchor = "    # Match the FetchContent version and checksum in the pinned Sunshine release."
-assert anchor in s, "formula layout changed; add the patch by hand"
-s = s.replace(anchor, f"""    # Local: mouse follows the current main display (libvirtualhid #145).
-    patch do
-      url "file://{patch}"
-      sha256 "{sha}"
-    end
+# The official app, pinned, not the Homebrew formula: the app is Developer ID
+# signed, so its privacy grants and firewall rule survive updates (the
+# Homebrew build is ad-hoc signed and lost them on every rebuild). The pin is a
+# pre-release because the virtual display (step 13) needs two fixes the 9/14
+# stable lacks: ScreenCaptureKit capture (AVFoundation got no frames from a
+# display added after Sunshine started) and the mouse aimed at the current
+# main display (libvirtualhid #145). Move to a stable release once one has
+# both: update TAG and SHA256.
+TAG="v2026.1208.44423"
+SHA256="35349a48d8e79d63bc580f2ab3d16081d834a37a9aaea87da3c56a5ce725e912"
+TEAM_ID="F8XQ7XCN2R"  # LizardByte LLC
+APP="/Applications/Sunshine.app"
 
-""" + anchor, 1)
-s = re.sub(r"\n  bottle do\n.*?\n  end\n", "\n", s, count=1, flags=re.S)
-open(dst, "w").write(s)
-PY
-brew trust --formula cole-titze/local/sunshine
-if brew list --formula lizardbyte/homebrew/sunshine >/dev/null 2>&1; then
-  brew uninstall --formula lizardbyte/homebrew/sunshine  # keeps ~/.config/sunshine
+case "$(uname -m)" in
+  arm64) DMG_NAME="Sunshine-macOS-arm64.dmg" ;;
+  *) DMG_NAME="Sunshine-macOS-x86_64.dmg"; SHA256="" ;;  # not pinned: check by hand
+esac
+
+installed="$(defaults read "$APP/Contents/Info" CFBundleShortVersionString 2>/dev/null || true)"
+if [[ -n "$installed" && "v$installed" == "$TAG"* ]]; then
+  echo "Sunshine $installed already installed."
+else
+  WORK="$(mktemp -d)"
+  trap 'hdiutil detach "$WORK/mnt" >/dev/null 2>&1 || true; rm -rf "$WORK"' EXIT
+  curl -fL --retry 3 -o "$WORK/$DMG_NAME" \
+    "https://github.com/LizardByte/Sunshine/releases/download/$TAG/$DMG_NAME"
+  if [[ -n "$SHA256" ]]; then
+    echo "$SHA256  $WORK/$DMG_NAME" | shasum -a 256 -c -
+  fi
+  hdiutil attach -nobrowse -readonly -mountpoint "$WORK/mnt" "$WORK/$DMG_NAME" >/dev/null
+  codesign --verify --deep --strict "$WORK/mnt/Sunshine.app"
+  codesign -dv "$WORK/mnt/Sunshine.app" 2>&1 | grep -q "TeamIdentifier=$TEAM_ID" \
+    || { echo "Sunshine.app isn't signed by LizardByte; not installing." >&2; exit 1; }
+  spctl -a "$WORK/mnt/Sunshine.app"  # notarized
+  pkill -x Sunshine 2>/dev/null || true
+  rm -rf "$APP"
+  ditto "$WORK/mnt/Sunshine.app" "$APP"
+  echo "Installed Sunshine $TAG to $APP"
 fi
-if ! brew list --formula cole-titze/local/sunshine >/dev/null 2>&1; then
-  echo "Building Sunshine from source (20-40 minutes)..."
-  brew install --build-from-source cole-titze/local/sunshine
+
+# The earlier Homebrew build (patched, from the local tap cole-titze/local).
+# Uninstalling keeps ~/.config/sunshine, which the app uses too (config, login,
+# paired clients).
+if brew list --formula sunshine >/dev/null 2>&1; then
+  brew services stop sunshine >/dev/null 2>&1 || true
+  brew uninstall --formula sunshine
+fi
+if brew tap | grep -qx 'cole-titze/local'; then
+  brew untap cole-titze/local
 fi
 
 # The web UI (https://localhost:47990) accepts the whole LAN by default.
 # This Mac is sensitive, so allow it from the Mac only (pair over Screen
-# Sharing if you're away from it). The service reads this file.
+# Sharing if you're away from it).
 CONF="$HOME/.config/sunshine/sunshine.conf"
 mkdir -p "$(dirname "$CONF")"
 touch "$CONF"
@@ -64,10 +74,9 @@ if ! grep -q '^hevc_mode' "$CONF"; then
   printf '%s\n' 'hevc_mode = 1' 'av1_mode = 1' >> "$CONF"
 fi
 
-# Start it through launchd, not from Terminal: macOS attributes permissions
-# to the launching app, and Terminal must not get screen or input access.
-# "run" starts it once; it doesn't register Sunshine to start at login.
-echo "Sunshine installed. Start it with: brew services run cole-titze/local/sunshine"
-echo "Stop it with: brew services stop cole-titze/local/sunshine"
+# The app registers no login item: it runs only when started. Start it from
+# Finder or with `open`, not by running the binary in Terminal (macOS would
+# ask for the permissions on Terminal's behalf).
+echo "Start Sunshine with: open -a Sunshine   (quit it from its menu bar icon, or: pkill -x Sunshine)"
 echo "Then visit https://localhost:47990 to set a username and password."
 echo "10-sunshine complete"
