@@ -25,7 +25,7 @@ set_game_resolution() {
     done
 }
 
-# No argument toggles (the Desktop shortcut). sunshine-display passes on/off
+# No argument toggles (the Desktop shortcut). Scripts pass on/off
 # explicitly so a stale state file can never flip it the wrong way.
 ACTION="${1:-}"
 if [ -z "$ACTION" ]; then

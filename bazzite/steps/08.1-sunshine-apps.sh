@@ -3,15 +3,14 @@ set -euo pipefail
 
 echo "==> Installing Sunshine apps (Desktop + Steam Big Picture) and cover art"
 
-APP_ID="dev.lizardbyte.app.Sunshine"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC_DIR="$ROOT_DIR/files/sunshine"
-CONF_DIR="$HOME/.var/app/$APP_ID/config/sunshine"
+CONF_DIR="$HOME/.config/sunshine"
 COVERS_DIR="$CONF_DIR/covers"
 
-if ! flatpak info "$APP_ID" >/dev/null 2>&1; then
-  echo "Sunshine flatpak ($APP_ID) not installed — install it via Bazzite Portal first. Skipping."
-  exit 0
+if [[ ! -x "$HOME/.local/opt/sunshine/bin/sunshine" ]]; then
+  echo "Native Sunshine not installed — run step 08.0 first."
+  exit 1
 fi
 
 mkdir -p "$COVERS_DIR"
@@ -29,8 +28,7 @@ else
   echo "  Could not find the Plasma wallpaper (or ImageMagick) — Desktop will have no cover image"
 fi
 
-# Sunshine runs in the flatpak sandbox, so the app commands in apps.json use
-# `flatpak-spawn --host` to reach the host's Steam.
+# Native Sunshine runs on the host, so apps.json starts Steam directly.
 TMP=$(mktemp)
 sed "s#__COVERS_DIR__#$COVERS_DIR#g" "$SRC_DIR/apps.json" > "$TMP"
 if [[ -f "$CONF_DIR/apps.json" ]] && ! cmp -s "$TMP" "$CONF_DIR/apps.json"; then
@@ -41,4 +39,4 @@ install -m 0644 "$TMP" "$CONF_DIR/apps.json"
 rm -f "$TMP"
 
 echo "08.1-sunshine-apps complete"
-echo "Restart Sunshine to load the apps: systemctl --user restart app-${APP_ID}.service"
+echo "Restart Sunshine to load the apps: ~/scripts/sunshinectl restart"

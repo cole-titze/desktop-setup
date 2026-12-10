@@ -27,6 +27,6 @@ kscreen-doctor output.$OUTPUT_PRIMARY.priority.1 \
 kscreen-doctor output.$OUTPUT_PRIMARY.position.0,0 \
                output.$OUTPUT_SECONDARY.position.1707,0
 
-# The virtual displays stay off until a stream needs one: sunshine-display
-# (or a Desktop toggle) enables just that one, alone, so it sits at 0,0.
+# The EDID virtual displays stay off unless a Desktop toggle enables one
+# (alone, so it sits at 0,0). Streams use a KWin virtual output instead (08.3).
 rm -f /tmp/ipad-stream-mode /tmp/iphone-stream-mode

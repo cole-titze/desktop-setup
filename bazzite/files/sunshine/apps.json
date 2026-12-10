@@ -21,12 +21,12 @@
             "image-path": "__COVERS_DIR__/steam.png",
             "name": "Steam Big Picture",
             "detached": [
-                "flatpak-spawn --host setsid steam steam://open/bigpicture"
+                "setsid steam steam://open/bigpicture"
             ],
             "prep-cmd": [
                 {
                     "do": "",
-                    "undo": "flatpak-spawn --host setsid steam steam://close/bigpicture"
+                    "undo": "setsid steam steam://close/bigpicture"
                 }
             ],
             "wait-all": true

@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Status and on/off/restart for Sunshine (Flatpak, user unit). Installed to
+# Status and on/off/restart for Sunshine (native build, user unit; step 08.0). Installed to
 # ~/scripts/sunshinectl by step 08.2; polled by the Services widget (step 41).
 #   status   JSON: {"state": streaming|connected|ready|starting|hung|off|failed, "clients": N}
 #            streaming = NVENC encoder session open; connected = a Moonlight client
 #            is talking to it (Moonlight polls while open, even idle); hung = the
-#            known portal-token hang (see qrl-minerctl, which also heals it)
+#            known portal-token hang of the old flatpak (portal capture; the
+#            native build captures through KWin and never logs that line)
 #   on|off|restart   start/stop/restart now (doesn't change starting at login)
 set -euo pipefail
-UNIT=app-dev.lizardbyte.app.Sunshine.service
-LOG="$HOME/.var/app/dev.lizardbyte.app.Sunshine/config/sunshine/sunshine.log"
+UNIT=sunshine-native.service
+LOG="$HOME/.config/sunshine/sunshine.log"
 HTTP_PORT=47989
 TCP_PORTS='47984|47989|48010'
 

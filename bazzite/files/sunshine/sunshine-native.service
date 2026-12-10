@@ -1,0 +1,19 @@
+[Unit]
+Description=Sunshine game stream host (native, patched: KWin virtual output sized to the client)
+Documentation=file://%h/Source/Repos/desktop-setup/CLAUDE.md
+StartLimitIntervalSec=500
+StartLimitBurst=5
+After=graphical-session.target xdg-desktop-autostart.target
+PartOf=graphical-session.target
+
+[Service]
+# Let the desktop finish starting (KWin outputs, monitors-on-startup) first.
+ExecStartPre=/bin/sleep 5
+# miniupnpc isn't on the Bazzite host; build-sunshine.sh copies it here.
+Environment=LD_LIBRARY_PATH=%h/.local/opt/sunshine/lib
+ExecStart=%h/.local/opt/sunshine/bin/sunshine
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=graphical-session.target

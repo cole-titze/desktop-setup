@@ -40,8 +40,8 @@ POLL=2
 # swapping reaper processes mid-launch (~5 s gap seen with Skyrim).
 RESUME_AFTER=30
 
-SUNSHINE_UNIT=app-dev.lizardbyte.app.Sunshine.service
-SUNSHINE_LOG="$HOME/.var/app/dev.lizardbyte.app.Sunshine/config/sunshine/sunshine.log"
+SUNSHINE_UNIT=sunshine-native.service
+SUNSHINE_LOG="$HOME/.config/sunshine/sunshine.log"
 SUNSHINE_HTTP_PORT=47989
 SUNSHINE_TCP_PORTS='47984|47989|48010'
 SUNSHINE_HANG_SECS=8           # log stuck on the portal-token line this long = hung (healthy: <1 s)

@@ -114,7 +114,7 @@ https://github.com/settings/ssh/new
 ### Manual steps (both routes)
 - Copy Minecraft world backups to `/opt/bedrock/data/worlds`
 - Verify display output names match your hardware: run `kscreen-doctor -o` and update `OUTPUT_PRIMARY`/`OUTPUT_SECONDARY` in `~/scripts/resolution-toggle.sh` and `~/scripts/iphone-resolution-toggle.sh` if needed
-- For iPhone streaming: follow the `crh` EDID injection steps below to create the 2796×1290 virtual display on DP-3
+- Sunshine (step 08.0) builds from source the first time, which takes a while (about 30 min). Pairing and the web UI login carry over from the old flatpak, if it was set up
 - For Fallout 4 modding: follow the printed instructions from step 30 (GE-Proton, F4SE, LMO, base mods)
 - For Skyrim Special Edition modding: follow the printed instructions from step 31 (GE-Proton, SKSE, LMO, base mods)
   - Step 31 also installs `~/scripts/skyrim-save-backup.sh`, which the SKSE launch wrapper runs before every launch: dated `.tar.gz` copies of the Saves folder plus `Plugins.txt`/`loadorder.txt`, tagged with the game version, in `~/Backups/Skyrim` (newest 20 kept). Run it by hand before changing mods, game version, or Proton.
@@ -123,7 +123,20 @@ https://github.com/settings/ssh/new
 - For Skyrim Special Edition ENB lighting: follow the printed instructions from step 33 (ENB binaries, Cathedral Weathers, Rudy ENB SE) — requires Skyrim's compatibility tool set to `GE-Proton9-27` specifically, not GE-Proton Latest, or ENB's shader effects black-screen/crash; see step 33's notes
 - QRL miner (step 40): reboot afterwards so all huge pages are reserved, then right-click the desktop → **Add Widgets** → **Services** for the status/on-off card (QRL miner, Claude RC, Minecraft, Sunshine)
 
-#### iPad streaming at 4:3 (Sunshine)
+#### Streaming at the client's exact size (Sunshine)
+Any Moonlight/Moonbeam client gets a desktop at exactly its own resolution, in either orientation (iPad 2752×2064, iPhone 2868×1320 or 1320×2868 portrait, a new device the same way), with no EDIDs, kernel arguments or reboots.
+
+- Step `08.0` builds a native Sunshine with a small patch (`bazzite/files/sunshine/sunshine-kwin-virtual-output.patch`) and runs it as the user service `sunshine-native.service`. When a stream starts, Sunshine asks KWin for a virtual output (`Virtual-Sunshine`) at the client's size and streams it; the output exists only while the stream does
+- Step `08.3` sets `capture = kwin`, `kwin_virtual_output = enabled` and `kwin_virtual_output_cmd` in `~/.config/sunshine/sunshine.conf`. The command, `~/scripts/sunshine-virtual-display`, sets the output's scale (2x when both sides are even and the longer side is at least 2200, the macOS rule), makes it the only enabled output, and sets Skyrim's/Fallout 4's `iSize` to match
+- When the stream ends (disconnect or quit), the output disappears and KWin turns your monitors back on by itself. A resume gets a new output at the resuming device's size
+- Your windows stay on the physical monitors, which are off while streaming, so the stream starts with just the wallpaper and panel: open what you need from there
+- Set **Resolution** to native in the client (or a custom size equal to the screen): Sunshine makes whatever size the client asks for. Rotating mid-stream doesn't resize it; reconnect
+- Rebuild or update: `bash bazzite/files/sunshine/build-sunshine.sh && ~/scripts/sunshinectl restart` (bump `SUNSHINE_COMMIT` in the script to update, and check the patch still applies). Log: `journalctl --user -t sunshine-virtual-display` and `~/.config/sunshine/sunshine.log`
+- The patch is local only; upstream Sunshine's KWin capture can't create outputs yet
+
+The two sections below are the older fixed-EDID displays. Streaming doesn't need them any more; the Desktop toggles (steps 05/07) still use them if the EDIDs are installed.
+
+#### iPad streaming at 4:3 (Sunshine, legacy EDID display)
 To stream at the iPad Pro 13" native resolution (2752×2064), create a virtual display and inject a custom EDID so the NVIDIA driver accepts the resolution.
 
 **Step 1 — create the virtual display:**
@@ -195,7 +208,7 @@ Since Skyrim/Fallout 4 launch via SKSE/F4SE directly (bypassing the Bethesda lau
 
 KDE places newly-connected outputs at position `(0,0)` by default, same as your primary monitor. Since DP-1 and DP-2 then occupy the same desktop coordinates, DP-2 looks mirrored instead of being an independent extended display. Drag it to an empty area in System Settings → Display Configuration (or `kscreen-doctor output.DP-2.position.<x>,<y>`, e.g. placing it to the right of your rightmost physical monitor). KWin auto-saves the new position to `~/.config/kwinoutputconfig.json`, so this only needs doing once.
 
-#### iPhone streaming at 19.5:9 (Sunshine)
+#### iPhone streaming at 19.5:9 (Sunshine, legacy EDID display)
 To stream at the iPhone 14 Pro Max native resolution (2796×1290, landscape), create a second virtual display and inject a custom EDID, same as the iPad setup above but on a different port.
 
 **Step 1 — create the virtual display:**
@@ -281,18 +294,12 @@ kscreen-doctor output.DP-1.enable output.HDMI-A-1.enable
 
 If the display doesn't come back at all, SSH into the machine from another device (sshd is enabled by default via the bootstrap) and run the same `kscreen-doctor` command — it works headless. Ctrl+Alt+F3 for a TTY is the fallback of last resort.
 
-### Troubleshooting: Sunshine keeps prompting locally for screen/input access, blocking Moonlight
+### Troubleshooting: Sunshine (native)
 
-On KDE Wayland, Sunshine (installed as the `dev.lizardbyte.app.Sunshine` flatpak via Bazzite Portal) captures screen and input through `xdg-desktop-portal-kde`'s RemoteDesktop portal. KWin's portal has a known quirk where it re-prompts locally on every session even after you've granted access once and a restore token is stored — so a remote Moonlight client can't connect until someone accepts the dialog on the physical machine.
-
-Step `08.0` fixes this permanently using Plasma 6.3+'s portal pre-authorization, which skips the dialog outright instead of relying on the restore token:
-```bash
-flatpak permission-set kde-authorized remote-desktop dev.lizardbyte.app.Sunshine yes
-flatpak permission-set kde-authorized screencast dev.lizardbyte.app.Sunshine yes
-```
-This must run *after* Sunshine is installed via Bazzite Portal (step `08.0` no-ops if it isn't yet). It's a per-user grant in `~/.local/share/flatpak/db/`, so it survives reboots. GUI equivalent: System Settings → Application Permissions → Sunshine → enable "Remote control."
-
-If prompts still appear after running this, restart the service (`systemctl --user restart app-dev.lizardbyte.app.Sunshine.service`) and check [LizardByte/Sunshine#3953](https://github.com/LizardByte/Sunshine/issues/3953) for a version-specific portal bug.
+- **No video, or "Failed to initialize video capture"**: check `~/.config/sunshine/sunshine.log` for `[kwingrab]` lines. Sunshine needs KWin's screencast permission, which it grants itself by writing `~/.local/share/applications/dev.lizardbyte.app.Sunshine.kwin<N>.desktop` (with `X-KDE-Wayland-Interfaces=zkde_screencast_unstable_v1`) on its first start and waiting 3 s; if KWin didn't pick it up in time, restart Sunshine once (`~/scripts/sunshinectl restart`)
+- **Software encoding (libx264) instead of NVENC**: the binary must run on the host, not inside the `sunshine-build` distrobox, which has no NVIDIA driver libraries
+- **Monitors stay off after a stream**: KWin restores them when the virtual output goes; if it ever doesn't, run the recovery command in the section above, or `~/scripts/sunshinectl restart`
+- The old flatpak (`dev.lizardbyte.app.Sunshine`) stays installed but disabled. Going back: `systemctl --user disable --now sunshine-native.service && systemctl --user enable --now app-dev.lizardbyte.app.Sunshine.service`. Its local accept-prompt fix was `flatpak permission-set kde-authorized remote-desktop dev.lizardbyte.app.Sunshine yes` (and `screencast`)
 
 ---
 
@@ -385,9 +392,10 @@ Keystrokes over VNC aren't encrypted on the network (only the login is). Do this
 | 05 | iPad resolution toggle script (`~/scripts/resolution-toggle.sh`) + Desktop shortcut |
 | 06 | Monitors-on-startup autostart script — forces physical monitors back on at every login |
 | 07 | iPhone resolution toggle script (`~/scripts/iphone-resolution-toggle.sh`) + Desktop shortcut |
-| 08.0 | Sunshine KDE portal pre-authorization — stops the local accept-screen-share/remote-control prompt from blocking Moonlight connections |
+| 08.0 | Sunshine, native build patched for a virtual display at the client's size: builds in a `sunshine-build` distrobox, installs to `~/.local/opt/sunshine`, runs as `sunshine-native.service` (replaces the flatpak, keeping its pairing) |
 | 08.1 | Sunshine apps — Desktop (wallpaper cover) + Steam Big Picture (opens on connect, closes when the stream ends) |
 | 08.2 | `~/scripts/sunshinectl` — Sunshine status (ready / client connected / streaming / hung), on/off, restart |
+| 08.3 | `~/scripts/sunshine-virtual-display` + `sunshine.conf` keys: every stream gets a display at the client's exact size, and the monitors come back when it ends |
 | 09 | Window snap layouts — Shift+drag snaps to left/right halves on DP-1 and top/bottom halves on the vertical HDMI-A-1 (log out/in to apply) |
 | 10 | psql, htop, neovim, jq, etc. (rpm-ostree), gh CLI, .NET 11, sqlpackage, nvm/Node LTS |
 | 11 | Git config |
