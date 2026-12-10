@@ -32,10 +32,16 @@ if [[ -d "$FLATPAK_CONF" && ! -e "$CONF_DIR/sunshine_state.json" ]]; then
   echo "  Copied pairing/credentials from the flatpak's config"
 fi
 
-# The flatpak's unit (aliased sunshine.service) would fight over the ports.
+# Remove the flatpak: its unit (aliased sunshine.service) would fight over the
+# ports. Its data in ~/.var/app stays (no --delete-data), so the pairing copied
+# above and the covers step 08.1 carries over remain available.
 if systemctl --user cat "$FLATPAK_UNIT" >/dev/null 2>&1; then
   systemctl --user disable --now "$FLATPAK_UNIT" 2>/dev/null || true
-  echo "  Disabled $FLATPAK_UNIT (flatpak left installed as a fallback)"
+fi
+if flatpak info "$FLATPAK_ID" >/dev/null 2>&1; then
+  flatpak uninstall -y --noninteractive "$FLATPAK_ID"
+  flatpak uninstall -y --unused --noninteractive || true
+  echo "  Uninstalled the $FLATPAK_ID flatpak (its config is kept in ~/.var/app)"
 fi
 
 mkdir -p "$HOME/.config/systemd/user"

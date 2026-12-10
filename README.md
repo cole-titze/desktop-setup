@@ -158,7 +158,7 @@ kscreen-doctor output.DP-1.enable output.HDMI-A-1.enable
 - **No video, or "Failed to initialize video capture"**: check `~/.config/sunshine/sunshine.log` for `[kwingrab]` lines. Sunshine needs KWin's screencast permission, which it grants itself by writing `~/.local/share/applications/dev.lizardbyte.app.Sunshine.kwin<N>.desktop` (with `X-KDE-Wayland-Interfaces=zkde_screencast_unstable_v1`) on its first start and waiting 3 s; if KWin didn't pick it up in time, restart Sunshine once (`~/scripts/sunshinectl restart`)
 - **Software encoding (libx264) instead of NVENC**: the binary must run on the host, not inside the `sunshine-build` distrobox, which has no NVIDIA driver libraries
 - **Monitors stay off after a stream**: KWin restores them when the virtual output goes; if it ever doesn't, run the recovery command in the section above, or `~/scripts/sunshinectl restart`
-- The old flatpak (`dev.lizardbyte.app.Sunshine`) stays installed but disabled. Going back: `systemctl --user disable --now sunshine-native.service && systemctl --user enable --now app-dev.lizardbyte.app.Sunshine.service`. Its local accept-prompt fix was `flatpak permission-set kde-authorized remote-desktop dev.lizardbyte.app.Sunshine yes` (and `screencast`)
+- Step 08.0 uninstalls the old flatpak (`dev.lizardbyte.app.Sunshine`) but keeps its config in `~/.var/app`. Going back: `flatpak install -y flathub dev.lizardbyte.app.Sunshine && systemctl --user disable --now sunshine-native.service && systemctl --user enable --now app-dev.lizardbyte.app.Sunshine.service`. Its local accept-prompt fix was `flatpak permission-set kde-authorized remote-desktop dev.lizardbyte.app.Sunshine yes` (and `screencast`)
 
 ---
 
