@@ -13,4 +13,4 @@ install -m 0644 "$ROOT_DIR/files/monitors-on-startup.desktop" "$HOME/.config/aut
 
 echo "06-monitor-startup complete"
 echo "Autostart entry installed at ~/.config/autostart/monitors-on-startup.desktop"
-echo "If your display outputs differ, update OUTPUT_PRIMARY/OUTPUT_SECONDARY/OUTPUT_VIRTUAL and the position values in ~/scripts/monitors-on-startup.sh"
+echo "If your display outputs differ, update OUTPUT_PRIMARY/OUTPUT_SECONDARY and the position values in ~/scripts/monitors-on-startup.sh"

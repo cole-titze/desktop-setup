@@ -9,7 +9,7 @@
 # mouse/touch. Nothing to undo for the layout: the output exists only while the
 # stream is open, and when it goes KWin restores the saved physical layout.
 # Also syncs Skyrim/Fallout 4's iSize to the stream (SKSE/F4SE skip the
-# launcher's resolution picker, see resolution-toggle.sh) and starts a
+# launcher's resolution picker, so nothing else sets it) and starts a
 # transient unit that puts DP-1's 2560x1440 back once the output is gone:
 #   sunshine-virtual-display restore-watch OUTPUT
 # Never exits non-zero. Log: journalctl --user -t sunshine-virtual-display

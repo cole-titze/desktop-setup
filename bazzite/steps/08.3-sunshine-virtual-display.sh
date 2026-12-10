@@ -6,9 +6,8 @@ echo "==> Sunshine: stream a virtual display at the client's exact size"
 # Any client, any size or orientation: the patched Sunshine (step 08.0) asks
 # KWin for a virtual output at the client's resolution when a stream starts
 # and drops it when the stream ends; ~/scripts/sunshine-virtual-display sets
-# its scale and makes it the only enabled output. Replaces the fixed DP-2/DP-3
-# EDID displays + ~/scripts/sunshine-display (the toggle scripts from steps 05
-# and 07 still work as manual tools).
+# its scale and makes it the only enabled output. Replaced the fixed DP-2/DP-3
+# EDID displays, their toggle scripts and ~/scripts/sunshine-display (12-09).
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONF_DIR="$HOME/.config/sunshine"
 CONF="$CONF_DIR/sunshine.conf"
@@ -21,9 +20,11 @@ fi
 
 mkdir -p "$HOME/scripts" "$CONF_DIR"
 install -m 0755 "$ROOT_DIR/files/sunshine/sunshine-virtual-display.sh" "$HOOK"
-# The old prep-cmd helper and its idle watcher are gone.
+# The old prep-cmd helper, its idle watcher and the EDID display toggles are gone.
 systemctl --user stop sunshine-display-idle 2>/dev/null || true
-rm -f "$HOME/scripts/sunshine-display"
+rm -f "$HOME/scripts/sunshine-display" \
+  "$HOME/scripts/resolution-toggle.sh" "$HOME/scripts/iphone-resolution-toggle.sh" \
+  "$HOME/Desktop/resolution-toggle.desktop" "$HOME/Desktop/iphone-resolution-toggle.desktop"
 
 set_key() {  # set_key KEY VALUE: replace the line if present, else append
   local key="$1" val="$2" tmp
