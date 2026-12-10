@@ -15,8 +15,8 @@
 // "hold" saves the display arrangement first and restores it when it exits:
 // on "stop" (SIGTERM), or by itself if Sunshine goes away mid-stream.
 //
-// CGVirtualDisplay is a private CoreGraphics API (used by Jump Desktop,
-// BetterDisplay, DeskPad and Chromium's tests); it needs no privacy grant.
+// CGVirtualDisplay is a private CoreGraphics API (used by BetterDisplay,
+// DeskPad and Chromium's tests); it needs no privacy grant.
 //
 // Build: clang -fobjc-arc -O2 -framework Foundation -framework CoreGraphics -framework IOKit \
 //          sunshine-virtual-display.m -o sunshine-virtual-display
