@@ -200,9 +200,11 @@ Step `13` builds `sunshine-virtual-display` (from `macos/files/sunshine-virtual-
 - Log: `~/Library/Logs/sunshine-virtual-display.log`. Run it by hand with `sunshine-virtual-display start 2752 2064 120`, `... status` and `... stop`
 - It uses a private macOS API (`CGVirtualDisplay`, the one BetterDisplay and DeskPad use), so a macOS update can break it. Rerun step `13` after macOS or Xcode updates
 - macOS won't remove a virtual display while every physical monitor is asleep, because it would be the last active display. The helper wakes the monitors (as a key press would) before it adds or removes the display. If a stale "Sunshine Virtual Display" is ever left over, waking the Mac (`caffeinate -u -t 2`) clears it
+- At stream start the helper waits (up to 6 s, `SVD_WAKE_SECONDS`) until every monitor is awake and has kept the same display ID for 1.5 s, and only then adds the display. If they don't settle in time, that stream gets your normal main display at its own size. Adding the display while the monitors were still waking (a stream started with the Mac locked and asleep, 12-10) left macOS unable to capture the real monitors: Screen Sharing showed black until a logout. Every stream start takes about 2 s longer for this
+- **Screen Sharing black?** Log out (from a Sunshine stream: Apple menu → Log Out), which restarts WindowServer; Screen Sharing works at the login window.
 
 ### The lock screen
-Sunshine runs inside your logged-in session. When the Mac is locked, the stream shows black or freezes, and Sunshine's keystrokes can't reach the password field. After a restart, Sunshine isn't running at all, because nobody is logged in. Apple's Screen Sharing works at the lock screen, so:
+Sunshine runs inside your logged-in session. Since v2026.1208 (ScreenCaptureKit) a stream started while the Mac is locked shows the lock screen and could be used (seen 12-10); the 9/14 release showed black there. After a restart, Sunshine isn't running at all, because nobody is logged in (it starts at login, see above). Apple's Screen Sharing works at the login window, so it's still the way in after a restart:
 
 1. In Moonbeam, add the Mac a second time as a **VNC** host (same IP, your Mac username and password)
 2. Locked? Connect over VNC, type the password, and disconnect

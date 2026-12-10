@@ -415,6 +415,40 @@ static int Hold(int w, int h, int fps, pid_t sunshine) {
 
 // ---- start / stop -----------------------------------------------------------
 
+// Physical monitors' IDs as a string ("" = none awake), for spotting changes.
+static NSString *AwakeMonitors(void) {
+  CGDirectDisplayID ids[32];
+  uint32_t n = OnlineDisplays(ids);
+  NSMutableArray *awake = [NSMutableArray array];
+  for (uint32_t i = 0; i < n; i++) {
+    if (IsOurs(ids[i])) continue;
+    if (!CGDisplayIsActive(ids[i]) || CGDisplayIsAsleep(ids[i])) return @"";
+    [awake addObject:@(ids[i])];
+  }
+  return [awake componentsJoinedByString:@","];
+}
+
+// Wakes the monitors and waits until every one is awake and their IDs have
+// held still for 1.5 s. A virtual display added while monitors are still
+// waking (they re-enumerate with new IDs) left WindowServer unable to capture
+// the real monitors until logout: Screen Sharing showed black (12-10, a stream
+// started with the Mac locked and its screens asleep). Gives up after limit s.
+static BOOL WaitForMonitors(double limit) {
+  NSDate *start = [NSDate date], *stableSince = nil;
+  NSString *last = nil;
+  while (-start.timeIntervalSinceNow < limit) {
+    WakeDisplays();  // also spins the run loop 0.5 s, refreshing CoreGraphics' view
+    NSString *now = AwakeMonitors();
+    if (now.length == 0 || ![now isEqualToString:last]) {
+      last = now;
+      stableSince = now.length ? [NSDate date] : nil;
+    } else if (-stableSince.timeIntervalSinceNow >= 1.5) {
+      return YES;
+    }
+  }
+  return NO;
+}
+
 static int Stop(void) {
   pid_t pid = ReadPid();
   if (!pid) return 0;
@@ -442,6 +476,17 @@ static int Start(int argc, const char *argv[]) {
   }
   Stop();  // a leftover from a crashed stream
   [[NSFileManager defaultManager] removeItemAtPath:[StateDir() stringByAppendingPathComponent:@"ready"] error:nil];
+
+  // Only add a display once the monitors are awake and settled. If they aren't
+  // in time, stream the current main display at its own size instead: a wrong
+  // size is better than breaking Screen Sharing.
+  NSDate *waitStart = [NSDate date];
+  if (!WaitForMonitors(EnvInt("SVD_WAKE_SECONDS", 6))) {
+    Log(@"monitors not awake and settled in time; streaming the current main display without a virtual one");
+    return 0;
+  }
+  double waited = -waitStart.timeIntervalSinceNow;
+  if (waited > 2.5) Log(@"monitors settled after %.1f s", waited);
 
   char path[PATH_MAX];
   uint32_t size = sizeof(path);
