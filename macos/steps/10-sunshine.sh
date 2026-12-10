@@ -74,7 +74,8 @@ if ! grep -q '^hevc_mode' "$CONF"; then
   printf '%s\n' 'hevc_mode = 1' 'av1_mode = 1' >> "$CONF"
 fi
 
-# The app registers no login item: it runs only when started. Start it from
+# The app registers no login item itself; ansible-setup's com.coletitze.login-apps
+# LaunchAgent starts it at login. Start it from
 # Finder or with `open`, not by running the binary in Terminal (macOS would
 # ask for the permissions on Terminal's behalf).
 echo "Start Sunshine with: open -a Sunshine   (quit it from its menu bar icon, or: pkill -x Sunshine)"

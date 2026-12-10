@@ -164,7 +164,7 @@ kscreen-doctor output.DP-1.enable output.HDMI-A-1.enable
 
 ## macOS
 
-Sets up the MacBook as a Sunshine host for Moonlight/Moonbeam. Nothing here starts on its own: start Sunshine (`open -a Sunshine`) when you want to stream, and quit it from its menu bar icon after.
+Sets up the MacBook as a Sunshine host for Moonlight/Moonbeam. Sunshine starts at login through ansible-setup's `com.coletitze.login-apps` LaunchAgent (`mac-playbooks/scheduled-jobs`); start it by hand with `open -a Sunshine`. It can't start before you log in, so after a restart unlock over Screen Sharing first.
 
 This only covers streaming. The rest of the MacBook setup lives in [ansible-setup](https://github.com/cole-titze/ansible-setup): tools, iCloud files and keys, and the scheduled jobs (nightly backup, login apps). See `mac-playbooks/macbook-setup.md` there, and run that first on a new Mac.
 
@@ -181,7 +181,7 @@ The MacBook keeps privacy grants tight, and Sunshine doesn't change that:
 - **Terminal (where Claude Code runs) and Ansible's Python get Documents access only.** Never iCloud Drive, never Full Disk Access. The nightly backup is built around this (see ansible-setup's `macbook-setup.md`).
 - **Sunshine** gets only what streaming needs: Screen & System Audio Recording, Accessibility and Microphone. No Files & Folders or Full Disk Access.
 - Grant Sunshine's permissions to the **Sunshine** app, not to Terminal, so Terminal doesn't gain screen recording or input control. Start it from Finder or with `open -a Sunshine`, not by running its binary in Terminal, which would make macOS ask on *Terminal's* behalf. If a prompt ever names Terminal, deny it.
-- No AI agents run on the Mac, and nothing here starts automatically.
+- No AI agents run on the Mac. The only thing that starts automatically is Sunshine, at login (from ansible-setup's login-apps job).
 
 ### Manual steps
 - Grant Sunshine **Screen & System Audio Recording**, **Accessibility** and **Microphone** (step `11` opens the panes)
