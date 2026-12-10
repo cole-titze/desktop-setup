@@ -15,17 +15,28 @@ fi
 
 mkdir -p "$COVERS_DIR"
 
+# Sunshine derives each app's ID from its name + cover image, and clients
+# launch by that cached ID: a changed cover breaks joining from devices that
+# already know the app ("Couldn't find app with ID" in the log). So covers are
+# only created when missing, never replaced. Carry the flatpak's over first.
+FLATPAK_COVERS="$HOME/.var/app/dev.lizardbyte.app.Sunshine/config/sunshine/covers"
+for c in desktop.png steam.png; do
+  [[ ! -e "$COVERS_DIR/$c" && -f "$FLATPAK_COVERS/$c" ]] && cp -a "$FLATPAK_COVERS/$c" "$COVERS_DIR/$c"
+done
+
 # Steam Big Picture cover (600x800, Moonlight box-art size).
-install -m 0644 "$SRC_DIR/steam-cover.png" "$COVERS_DIR/steam.png"
+[[ -e "$COVERS_DIR/steam.png" ]] || install -m 0644 "$SRC_DIR/steam-cover.png" "$COVERS_DIR/steam.png"
 
 # Desktop cover: the current Plasma wallpaper, cropped to 600x800.
-WALLPAPER=$(grep -m1 '^Image=' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | cut -d= -f2- || true)
-WALLPAPER="${WALLPAPER#file://}"
-if [[ -n "$WALLPAPER" && -f "$WALLPAPER" ]] && command -v magick >/dev/null 2>&1; then
-  magick "$WALLPAPER" -resize 600x800^ -gravity center -extent 600x800 "$COVERS_DIR/desktop.png"
-  echo "  Desktop cover generated from $WALLPAPER"
-else
-  echo "  Could not find the Plasma wallpaper (or ImageMagick) — Desktop will have no cover image"
+if [[ ! -e "$COVERS_DIR/desktop.png" ]]; then
+  WALLPAPER=$(grep -m1 '^Image=' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | cut -d= -f2- || true)
+  WALLPAPER="${WALLPAPER#file://}"
+  if [[ -n "$WALLPAPER" && -f "$WALLPAPER" ]] && command -v magick >/dev/null 2>&1; then
+    magick "$WALLPAPER" -resize 600x800^ -gravity center -extent 600x800 "$COVERS_DIR/desktop.png"
+    echo "  Desktop cover generated from $WALLPAPER"
+  else
+    echo "  Could not find the Plasma wallpaper (or ImageMagick) — Desktop will have no cover image"
+  fi
 fi
 
 # Native Sunshine runs on the host, so apps.json starts Steam directly.
