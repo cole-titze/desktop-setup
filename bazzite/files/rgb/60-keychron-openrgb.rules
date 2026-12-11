@@ -1,1 +1,9 @@
+# Keychron (vendor 3434): let the seat user open the hidraw nodes so OpenRGB can see the
+# keyboard (Bazzite's openrgb-udev-rules cover Razer but not Keychron)
 KERNEL=="hidraw*", ATTRS{idVendor}=="3434", TAG+="uaccess"
+# The keyboard goes back to its own lighting whenever it reconnects (KVM switched back to
+# this PC), so re-apply the RGB state then. Interface 1 is its raw HID (QMK/VIA) interface,
+# the one OpenRGB uses; matching only it starts the service once per reconnect. Matched by
+# DEVPATH: ATTRS keys in one rule must all match the same parent, and the vendor id
+# (USB device) and interface number (USB interface) live on different ones.
+ACTION=="add", SUBSYSTEM=="hidraw", DEVPATH=="*:1.1/0003:3434:*/hidraw/hidraw*", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="rgb-apply.service"

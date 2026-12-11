@@ -1,5 +1,5 @@
 [Unit]
-Description=Re-apply the RGB on/off state (rgbctl) after boot
+Description=Re-apply the RGB on/off state (rgbctl) after boot and when the Keychron keyboard reconnects
 After=default.target
 
 [Service]
