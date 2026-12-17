@@ -51,7 +51,9 @@ distrobox enter "$BOX" -- bash -euo pipefail -c '
   ./scripts/linux_build.sh --skip-package --skip-cleanup --step=deps
   nvcc=$(ls -d build/cuda/*/bin/nvcc 2>/dev/null | head -n1)
   [[ -n "$nvcc" ]] || { echo "CUDA compiler not found under build/cuda" >&2; exit 1; }
-  cmake -B build-home -G Ninja -S . \
+  # -U NPM: the cache keeps an absolute nvm path, which breaks once nvm moves
+  # to a new Node version and the old one is removed.
+  cmake -B build-home -G Ninja -S . -U NPM \
     -DBUILD_WERROR=ON -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$2" -DSUNSHINE_ASSETS_DIR=share/sunshine \
     -DSUNSHINE_EXECUTABLE_PATH="$2/bin/sunshine" \
