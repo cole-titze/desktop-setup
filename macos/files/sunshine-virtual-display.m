@@ -294,6 +294,18 @@ static BOOL HasExactMode(CGDirectDisplayID vid, int w, int h, BOOL hidpi) {
 
 static void Spin(double s) { [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:s]]; }
 
+// Display reconfigurations, so the display is only handed to Sunshine once
+// macOS has finished rearranging (12-18: capture lost every display 6 s after
+// the virtual one became main, and the client stayed black). Changes in the
+// first minute are logged to catch what moves the displays.
+static CFAbsoluteTime gLastReconfig = 0, gReadyAt = 0;
+static void OnReconfig(CGDirectDisplayID d, CGDisplayChangeSummaryFlags flags, void *info) {
+  if (flags & kCGDisplayBeginConfigurationFlag) return;
+  gLastReconfig = CFAbsoluteTimeGetCurrent();
+  if (gReadyAt > 0 && gLastReconfig - gReadyAt < 60)
+    Log(@"display %u changed %.1f s after ready (flags 0x%x)", d, gLastReconfig - gReadyAt, flags);
+}
+
 // ---- hold: own the display until told to stop -----------------------------
 
 static volatile sig_atomic_t gStop = 0;
@@ -358,6 +370,7 @@ static int Hold(int w, int h, int fps, pid_t sunshine) {
     return 1;
   }
   CGDirectDisplayID vid = display.displayID;
+  CGDisplayRegisterReconfigurationCallback(OnReconfig, NULL);
 
   // Exact resolution, then make it main. Retry both for ~5 s: waking monitors
   // re-enumerate (new IDs), and a configuration made during that fails
@@ -370,11 +383,19 @@ static int Hold(int w, int h, int fps, pid_t sunshine) {
     if (!main) MakeMain(vid);
     Spin(0.25);
   }
+  // Then wait until nothing has changed for 1.5 s (at most 3 s more).
+  CFAbsoluteTime settleStart = CFAbsoluteTimeGetCurrent();
+  if (gLastReconfig == 0) gLastReconfig = settleStart;
+  while (CFAbsoluteTimeGetCurrent() - gLastReconfig < 1.5 && CFAbsoluteTimeGetCurrent() - settleStart < 3) {
+    Spin(0.1);
+    if (CGMainDisplayID() != vid) MakeMain(vid);
+  }
   CGRect vb = CGDisplayBounds(vid);
   Log(@"display %u: %dx%d@%d hidpi=%d (%gx%g points) main=%d sunshine=%d", vid, w, h, fps, hidpi,
       vb.size.width, vb.size.height, CGMainDisplayID() == vid, sunshine);
   [[NSString stringWithFormat:@"%u", vid] writeToFile:[StateDir() stringByAppendingPathComponent:@"ready"]
                                            atomically:YES encoding:NSUTF8StringEncoding error:nil];
+  gReadyAt = CFAbsoluteTimeGetCurrent();
 
   // Sunshine only runs the undo command when the client quits the app. After a
   // plain disconnect, keep the display for a while (an iPhone/iPad disconnects
@@ -513,9 +534,9 @@ static int Start(int argc, const char *argv[]) {
     Log(@"spawn failed: %d", rc);
     return 0;
   }
-  // Return once the display is up (or after 6 s), so Sunshine captures it.
+  // Return once the display is up and settled (or after 10 s), so Sunshine captures it.
   NSString *ready = [StateDir() stringByAppendingPathComponent:@"ready"];
-  for (int i = 0; i < 60; i++) {
+  for (int i = 0; i < 100; i++) {
     if ([[NSFileManager defaultManager] fileExistsAtPath:ready]) return 0;
     if (kill(child, 0) != 0) break;
     usleep(100000);
