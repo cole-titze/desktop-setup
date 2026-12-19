@@ -50,6 +50,9 @@ del_key() {  # del_key KEY: drop the line
 set_key capture kwin
 set_key kwin_virtual_output enabled
 set_key kwin_virtual_output_cmd "$(realpath "$HOOK")"
+# Always a virtual DualSense: "auto" made Moonbeam's PlayStation controller an
+# Xbox pad (Steam showed Xbox prompts; no gyro, touchpad or light bar).
+set_key gamepad ds5
 # Leftovers from the flatpak/EDID setup: a fixed output and the prep-cmd hook.
 del_key output_name
 del_key global_prep_cmd

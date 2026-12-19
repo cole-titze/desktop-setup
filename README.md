@@ -127,6 +127,7 @@ Any Moonlight/Moonbeam client gets a desktop at exactly its own resolution, in e
 
 - Step `08.0` builds a native Sunshine with a small patch (`bazzite/files/sunshine/sunshine-kwin-virtual-output.patch`) and runs it as the user service `sunshine-native.service`. When a stream starts, Sunshine asks KWin for a virtual output (`Virtual-Sunshine`) at the client's size and streams it; the output exists only while the stream does
 - Step `08.3` sets `capture = kwin`, `kwin_virtual_output = enabled` and `kwin_virtual_output_cmd` in `~/.config/sunshine/sunshine.conf`. The command, `~/scripts/sunshine-virtual-display`, sets the output's scale (2x when both sides are even and the longer side is at least 2200, the macOS rule), makes it the only enabled output, and sets Skyrim's/Fallout 4's `iSize` to match
+- It also sets `gamepad = ds5`, so the client's controller always shows up as a DualSense (PlayStation prompts, gyro, touchpad) rather than "auto" picking an Xbox pad
 - When the stream ends (disconnect or quit), the output disappears and KWin turns your monitors back on by itself. A resume gets a new output at the resuming device's size
 - Your windows stay on the physical monitors, which are off while streaming, so the stream starts with just the wallpaper and panel: open what you need from there
 - Set **Resolution** to native in the client (or a custom size equal to the screen): Sunshine makes whatever size the client asks for. Rotating mid-stream doesn't resize it; reconnect
@@ -254,7 +255,7 @@ Keystrokes over VNC aren't encrypted on the network (only the login is). Do this
 | 08.0 | Sunshine, native build patched for a virtual display at the client's size: builds in a `sunshine-build` distrobox, installs to `~/.local/opt/sunshine`, runs as `sunshine-native.service` (replaces the flatpak, keeping its pairing) |
 | 08.1 | Sunshine apps — Desktop (wallpaper cover) + Steam Big Picture (opens on connect, closes when the stream ends) |
 | 08.2 | `~/scripts/sunshinectl` — Sunshine status (ready / client connected / streaming / hung), on/off, restart |
-| 08.3 | `~/scripts/sunshine-virtual-display` + `sunshine.conf` keys: every stream gets a display at the client's exact size, and the monitors come back when it ends |
+| 08.3 | `~/scripts/sunshine-virtual-display` + `sunshine.conf` keys: every stream gets a display at the client's exact size, and the monitors come back when it ends; `gamepad = ds5` (controllers appear as a DualSense) |
 | 09 | Window snap layouts — Shift+drag snaps to left/right halves on DP-1 and top/bottom halves on the vertical HDMI-A-1 (log out/in to apply) |
 | 10 | psql, htop, neovim, jq, etc. (rpm-ostree), gh CLI, .NET 11, sqlpackage, nvm/Node LTS |
 | 11 | Git config |
