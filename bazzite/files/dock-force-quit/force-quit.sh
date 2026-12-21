@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # Kills the app that owns a window right away (SIGKILL, unsaved work is lost).
 # Called by the dock's "Force Quit" menu item with the window's process ID.
-#   force-quit PID...
+#   force-quit [--confirm NAME] PID...    --confirm asks first, in a dialog
 # Steam games: the whole game is killed (launcher, Wine, anti-cheat), not just
 # the process with the window, so Steam stops showing it as running.
 set -uo pipefail
 
-(( $# )) || { echo "usage: force-quit PID..." >&2; exit 2; }
+name=
+if [[ "${1:-}" == --confirm ]]; then
+  name=${2:-this app}
+  shift $(( $# > 1 ? 2 : 1 ))
+fi
+(( $# )) || { echo "usage: force-quit [--confirm NAME] PID..." >&2; exit 2; }
 
 ppid_of() { ps -o ppid= -p "$1" 2>/dev/null | tr -d ' '; }
 comm_of() { cat "/proc/$1/comm" 2>/dev/null; }
@@ -27,6 +32,23 @@ game_root() {
     p=$(ppid_of "$p")
   done
 }
+
+# Start times tell whether a PID still is the same process after the dialog.
+started() { ps -o lstart= -p "$1" 2>/dev/null; }
+
+if [[ -n "$name" ]]; then
+  declare -A before
+  for pid in "$@"; do before[$pid]=$(started "$pid"); done
+  kdialog --title "Force Quit" --icon process-stop \
+    --warningcontinuecancel "Force quit $name? Anything you haven't saved will be lost." \
+    --continue-label "Force Quit" --cancel-label "Cancel" || exit 0
+  same=()
+  for pid in "$@"; do
+    [[ -n "${before[$pid]}" && "$(started "$pid")" == "${before[$pid]}" ]] && same+=("$pid")
+  done
+  (( ${#same[@]} )) || exit 0                  # it closed in the meantime
+  set -- "${same[@]}"
+fi
 
 rc=0
 for pid in "$@"; do

@@ -9,7 +9,7 @@
 +        visible: closeWindowItem.visible
 +        enabled: visible && tasks.windowPids(menu.modelIndex).length > 0
 +
-+        text: "Force Quit"
++        text: "Force Quit…"
 +        icon: "process-stop"
 +
 +        onClicked: tasks.forceQuit(menu.modelIndex)
@@ -28,7 +28,7 @@
  
  PlasmoidItem {
      id: tasks
-@@ -649,6 +650,33 @@
+@@ -649,6 +650,36 @@
          tasksModel.move(activeRow, activeRow + 1);
      }
  
@@ -55,7 +55,10 @@
 +    function forceQuit(modelIndex: var): void {
 +        const pids = windowPids(modelIndex);
 +        if (pids.length > 0) {
-+            forceQuitRunner.connectSource("$HOME/scripts/force-quit " + pids.join(" "));
++            // The name goes through a shell, so quote it.
++            const name = String(tasksModel.data(modelIndex, TaskManager.AbstractTasksModel.AppName) || "this app");
++            const quoted = "'" + name.replace(/'/g, "'\\''") + "'";
++            forceQuitRunner.connectSource("$HOME/scripts/force-quit --confirm " + quoted + " " + pids.join(" "));
 +        }
 +    }
 +
