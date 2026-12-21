@@ -4,7 +4,10 @@
 # when capture starts, then runs this before capturing:
 #   sunshine-virtual-display OUTPUT WIDTH HEIGHT SCALE
 # It sets the scale (KWin ignores the one Sunshine requests and picks 2), makes
-# the virtual output primary, turns every other output off, and waits until
+# the virtual output primary, sets its refresh rate to the frame rate the client
+# asked for (KWin creates it at 60 Hz, which caps games and the stream at 60 fps;
+# Sunshine doesn't pass the rate, so it's read from Sunshine's log, or
+# STREAM_FPS), turns every other output off, and waits until
 # KWin has applied that, so Sunshine reads the final geometry for absolute
 # mouse/touch. Nothing to undo for the layout: the output exists only while the
 # stream is open, and when it goes KWin restores the saved physical layout.
@@ -41,6 +44,27 @@ for o in json.load(sys.stdin)["outputs"]:
     print(o["name"], int(o.get("enabled", True)), o["scale"])'
 }
 
+# Frame rate of the current request: Sunshine logs it just before calling this.
+client_fps() {
+  local fps=${STREAM_FPS:-}
+  [[ -n $fps ]] || fps=$(grep -aoP 'Requested frame rate: .*' "$HOME/.config/sunshine/sunshine.log" 2>/dev/null \
+    | tail -n1 | grep -oP '[0-9.]+(?= ?fps)')
+  printf '%.0f\n' "${fps:-60}" 2>/dev/null || echo 60
+}
+
+# ID of OUTPUT's WIDTHxHEIGHT mode within 1 Hz of FPS; nothing if it has none
+mode_id() {
+  kscreen-doctor -j 2>/dev/null | python3 -c '
+import json, sys
+name, w, h, fps = sys.argv[1], *map(int, sys.argv[2:])
+for o in json.load(sys.stdin)["outputs"]:
+    if o["name"] == name:
+        m = [m for m in o["modes"] if (m["size"]["width"], m["size"]["height"]) == (w, h)
+             and abs(m["refreshRate"] - fps) < 1]
+        if m:
+            print(min(m, key=lambda m: abs(m["refreshRate"] - fps))["id"])' "$@"
+}
+
 if [[ "${1:-}" == restore-watch ]]; then
   out=${2:?output}
   while outputs | awk -v o="$out" '$1 == o {f = 1} END {exit !f}'; do sleep 5; done
@@ -57,7 +81,23 @@ args=("output.$out.scale.$scale" "output.$out.priority.1")
 while read -r name en _; do
   [[ $name != "$out" && $en == 1 ]] && args+=("output.$name.disable")
 done < <(outputs)
-log "$out ${w}x${h} at scale $scale: ${args[*]}"
+
+# Always set the mode, also for 60: KWin remembers the last one.
+if [[ $w =~ ^[1-9][0-9]*$ && $h =~ ^[1-9][0-9]*$ ]]; then
+  fps=$(client_fps)
+  (( fps >= 24 && fps <= 240 )) || fps=60
+  mode=$(mode_id "$out" "$w" "$h" "$fps")
+  if [[ -z $mode ]]; then
+    kscreen-doctor "output.$out.addCustomMode.$w.$h.${fps}000.reduced" >/dev/null 2>&1
+    for _ in {1..10}; do
+      mode=$(mode_id "$out" "$w" "$h" "$fps")
+      [[ -n $mode ]] && break
+      sleep 0.1
+    done
+  fi
+  if [[ -n $mode ]]; then args+=("output.$out.mode.$mode"); else log "no $fps Hz mode for $out"; fi
+fi
+log "$out ${w}x${h}@${fps:-?} at scale $scale: ${args[*]}"
 kscreen-doctor "${args[@]}" >/dev/null 2>&1 || log "kscreen-doctor failed"
 
 if [[ $w =~ ^[0-9]+$ && $h =~ ^[0-9]+$ && $w -gt 0 && $h -gt 0 ]]; then
