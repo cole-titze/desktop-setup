@@ -1,0 +1,64 @@
+--- a/ContextMenu.qml
++++ b/ContextMenu.qml
+@@ -778,6 +778,17 @@
+ 
+     PlasmaExtras.MenuItem { separator: true }
+ 
++    // desktop-setup: above Close, so Close keeps its place at the end.
++    PlasmaExtras.MenuItem {
++        visible: closeWindowItem.visible
++        enabled: visible && tasks.windowPids(menu.modelIndex).length > 0
++
++        text: "Force Quit"
++        icon: "process-stop"
++
++        onClicked: tasks.forceQuit(menu.modelIndex)
++    }
++
+     PlasmaExtras.MenuItem {
+         id: closeWindowItem
+         visible: (menu.visualParent && !menu.get(TaskManager.AbstractTasksModel.IsLauncher) && !menu.get(TaskManager.AbstractTasksModel.IsStartup))
+--- a/main.qml
++++ b/main.qml
+@@ -20,6 +20,7 @@
+ import org.kde.taskmanager as TaskManager
+ import plasma.applet.org.kde.plasma.taskmanager as TaskManagerApplet
+ import org.kde.plasma.workspace.dbus as DBus
++import org.kde.plasma.plasma5support as P5Support
+ 
+ PlasmoidItem {
+     id: tasks
+@@ -649,6 +650,33 @@
+         tasksModel.move(activeRow, activeRow + 1);
+     }
+ 
++    // desktop-setup: "Force Quit" in ContextMenu.qml. Lives here because the
++    // menu is destroyed as soon as it closes.
++    P5Support.DataSource {
++        id: forceQuitRunner
++        engine: "executable"
++        onNewData: source => disconnectSource(source)
++    }
++
++    function windowPids(modelIndex: var): var {
++        const indexes = [];
++        for (let i = 0; i < tasksModel.rowCount(modelIndex); ++i) {
++            indexes.push(tasksModel.makeModelIndex(modelIndex.row, i));
++        }
++        if (indexes.length === 0) {
++            indexes.push(modelIndex);
++        }
++        const pids = indexes.map(i => Number(tasksModel.data(i, TaskManager.AbstractTasksModel.AppPid)));
++        return [...new Set(pids)].filter(pid => pid > 1);
++    }
++
++    function forceQuit(modelIndex: var): void {
++        const pids = windowPids(modelIndex);
++        if (pids.length > 0) {
++            forceQuitRunner.connectSource("$HOME/scripts/force-quit " + pids.join(" "));
++        }
++    }
++
+     function createContextMenu(rootTask, modelIndex, args = {}) {
+         const initialArgs = Object.assign(args, {
+             visualParent: rootTask,

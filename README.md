@@ -121,6 +121,7 @@ https://github.com/settings/ssh/new
 - For Fallout 4 ENB lighting: follow the printed instructions from step 32 (ENB binaries, NAC X)
 - For Skyrim Special Edition ENB lighting: follow the printed instructions from step 33 (ENB binaries, Cathedral Weathers, Rudy ENB SE) — requires Skyrim's compatibility tool set to `GE-Proton9-27` specifically, not GE-Proton Latest, or ENB's shader effects black-screen/crash; see step 33's notes
 - QRL miner (step 40): reboot afterwards so all huge pages are reserved, then right-click the desktop → **Add Widgets** → **Services** for the status/on-off card (QRL miner, Claude RC, Minecraft, Sunshine)
+- Dock "Force Quit" (step 43): right-click an open app on the dock → **Force Quit** kills it immediately (unsaved work is lost); for a Steam game, the whole game. After a Plasma update the entry disappears until you re-run `bash bazzite/steps/43-dock-force-quit.sh`
 
 #### Streaming at the client's exact size (Sunshine)
 Any Moonlight/Moonbeam client gets a desktop at exactly its own resolution, in either orientation (iPad 2752×2064, iPhone 2868×1320 or 1320×2868 portrait, a new device the same way), with no EDIDs, kernel arguments or reboots.
