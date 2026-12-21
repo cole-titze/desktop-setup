@@ -1,0 +1,13 @@
+// Lets the desktop user free and re-reserve the QRL miner's huge pages
+// (qrl-hugepages@release/reserve.service) without a password. Nothing else.
+// No local/active check: the requests come from user services (the miner's
+// Quadlet, the qrl-minerctl watcher), which aren't part of a login session.
+// Installed to /etc/polkit-1/rules.d/ by step 40, which fills in the user name.
+polkit.addRule(function (action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units"
+        && ["qrl-hugepages@release.service", "qrl-hugepages@reserve.service"].indexOf(action.lookup("unit")) >= 0
+        && action.lookup("verb") == "start"
+        && subject.user == "__USER__") {
+        return polkit.Result.YES;
+    }
+});

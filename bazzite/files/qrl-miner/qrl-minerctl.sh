@@ -154,6 +154,11 @@ sunshine_hung() {
 
 is_active() { systemctl --user is-active --quiet "$UNIT"; }
 
+# Give the huge pages (2.5 GiB) to whatever paused the miner. The Quadlet takes
+# them back when the miner starts. Non-blocking, and harmless without step 40's
+# polkit rule (it just fails).
+release_hugepages() { systemctl start --no-block qrl-hugepages@release.service 2>/dev/null || true; }
+
 cmd_on() {
   rm -f "$FLAG"
   if busy_reason >/dev/null; then
@@ -168,6 +173,7 @@ cmd_off() {
   touch "$FLAG"
   rm -f "$MARKER"
   systemctl --user stop "$UNIT"
+  release_hugepages
 }
 
 cmd_toggle() { if [[ -e "$FLAG" ]]; then cmd_on; else cmd_off; fi; }
@@ -181,7 +187,7 @@ cmd_watch() {
     if sunshine_hung && (( now - last_heal >= SUNSHINE_HEAL_INTERVAL )); then
       last_heal=$now
       echo "Sunshine hung on portal capture: stopping miner and restarting Sunshine"
-      if is_active; then touch "$MARKER"; systemctl --user stop "$UNIT" || true; fi
+      if is_active; then touch "$MARKER"; systemctl --user stop "$UNIT" || true; release_hugepages; fi
       last_busy=$now
       systemctl --user reset-failed "$SUNSHINE_UNIT" 2>/dev/null || true
       systemctl --user restart --no-block "$SUNSHINE_UNIT" || true
@@ -195,6 +201,7 @@ cmd_watch() {
           echo "Busy ($BUSY_REASON): pausing miner"
           touch "$MARKER"
           systemctl --user stop "$UNIT" || true
+          release_hugepages
         fi
       else
         : > "$BUSY_FILE"

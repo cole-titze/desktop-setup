@@ -43,6 +43,9 @@ EnvironmentFile=%h/.config/qrl-miner/qrl-miner.env
 Exec=sh -c 'exec xmrig --donate-level 1 --tls -o "$${MINING_POOL:-qrl.herominers.com:1166}" -u "$$WALLET_ADDRESS" -p x -k --algo rx/qrl --cpu-priority 1 --threads "$${QRL_THREADS:-12}" --http-host 0.0.0.0 --http-port 18088 $${QRL_API_TOKEN:+--http-access-token "$$QRL_API_TOKEN"}'
 
 [Service]
+# Take back the huge pages qrl-minerctl gave to a game (no-op when they're
+# reserved, e.g. at boot; "-": the miner still runs with fewer, just slower).
+ExecStartPre=-/usr/bin/systemctl start qrl-hugepages@reserve.service
 Restart=always
 RestartSec=30
 # Lowest scheduling weight so anything interactive wins the CPU

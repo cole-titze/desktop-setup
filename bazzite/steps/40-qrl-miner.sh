@@ -25,6 +25,14 @@ if (( have < want )); then
   echo "WARNING: memory is too fragmented to reserve all huge pages now; they will be reserved at next boot." >&2
 fi
 
+# Free the huge pages while the miner is paused (games get the 2.5 GiB) and
+# reserve them again when it starts: a root oneshot the user may start
+sudo install -m 0755 "$SRC/qrl-hugepages.sh" /usr/local/bin/qrl-hugepages
+sudo install -m 0644 "$SRC/qrl-hugepages@.service" /etc/systemd/system/qrl-hugepages@.service
+sed "s/__USER__/$USER/" "$SRC/50-qrl-hugepages.rules" | sudo tee /etc/polkit-1/rules.d/50-qrl-hugepages.rules >/dev/null
+sudo chmod 0644 /etc/polkit-1/rules.d/50-qrl-hugepages.rules
+sudo systemctl daemon-reload
+
 # 2. Wallet config (kept out of the repo)
 mkdir -p "$CONF_DIR"
 if [[ ! -f "$ENV_FILE" ]]; then

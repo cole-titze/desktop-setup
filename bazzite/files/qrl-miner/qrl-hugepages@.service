@@ -1,0 +1,9 @@
+# qrl-hugepages@release / qrl-hugepages@reserve: see /usr/local/bin/qrl-hugepages.
+# Installed to /etc/systemd/system/ by step 40; started by the QRL miner's
+# Quadlet (reserve) and qrl-minerctl (release).
+[Unit]
+Description=QRL miner huge pages: %i
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/qrl-hugepages %i
