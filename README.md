@@ -121,6 +121,14 @@ https://github.com/settings/ssh/new
 - For Fallout 4 ENB lighting: follow the printed instructions from step 32 (ENB binaries, NAC X)
 - For Skyrim Special Edition ENB lighting: follow the printed instructions from step 33 (ENB binaries, Cathedral Weathers, Rudy ENB SE) — requires Skyrim's compatibility tool set to `GE-Proton9-27` specifically, not GE-Proton Latest, or ENB's shader effects black-screen/crash; see step 33's notes
 - QRL miner (step 40): reboot afterwards so all huge pages are reserved, then right-click the desktop → **Add Widgets** → **Services** for the status/on-off card (QRL miner, Claude RC, Minecraft, Sunshine)
+- Steam settings (step 44 prints this list; Steam keeps them in your home folder, not your account, so a reinstall that wipes it loses them):
+  - Use the desktop Steam window (Steam → Settings); Big Picture hides some of these
+  - **In Game → Overlay Performance Monitor:** pick a corner; lowest level = fps only, higher levels add CPU/GPU/RAM use
+  - **Downloads → Allow downloads during gameplay:** off
+  - **Downloads → Shader Pre-Caching:** on, plus **Allow background processing of Vulkan shaders**. Skip on the "Processing Vulkan shaders" screen is always safe
+  - **Compatibility → Enable Steam Play for all other titles:** on
+  - Per game (Properties → Compatibility): **Skyrim SE = GE-Proton9-27** exactly (ENB breaks on Latest, step 33), **Fallout 4 = Proton-GE Latest**
+  - If the fps overlay doesn't show in a game: Launch Options `MANGOHUD_CONFIG=fps_only mangohud %command%`
 - Dock "Force Quit" (step 43): right-click an open app on the dock → **Force Quit…**, then confirm, kills it immediately (unsaved work is lost); for a Steam game, the whole game. After a Plasma update the entry disappears until you re-run `bash bazzite/steps/43-dock-force-quit.sh`
 
 #### Streaming at the client's exact size (Sunshine)
@@ -273,6 +281,8 @@ Keystrokes over VNC aren't encrypted on the network (only the login is). Do this
 | 40 | QRL CPU miner — rootless Podman Quadlet (12 of 16 threads), 2.5 GiB huge pages, starts at boot, pauses automatically while a Steam game runs or Sunshine/Moonlight is in use (the miner otherwise makes Sunshine hang), and restarts Sunshine if it hangs anyway. `~/scripts/qrl-minerctl on\|off\|status` (status and on/off are also in the Services widget, step 41). Prompts for the wallet (or set `QRL_WALLET_ADDRESS`) |
 | 41 | "Services" desktop widget — one compact card: QRL miner (with hashrate), Claude RC, Minecraft (players online), Sunshine and RGB, each with status and on/off (Sunshine also restart) |
 | 42 | RGB on/off — OpenRGB flatpak + `~/scripts/rgbctl on\|off\|status` for the GPU, motherboard, RAM, Razer mouse and Keychron keyboard lighting (also the RGB row of the Services widget); the state is re-applied at every boot. The mouse and keyboard must be on the KVM's pass-through USB ports (its keyboard/mouse ports emulate them), and when the KVM is on the other computer `rgbctl` says they weren't detected instead of failing. Switching the KVM back re-applies the state to the keyboard automatically. RAM needs the `acpi_enforce_resources=lax` karg (the step prints the command) |
+| 43 | Dock "Force Quit…" — right-click an open app on the dock, confirm, and it's killed at once (a Steam game: the whole game). Removed automatically after a Plasma update until the step is re-run (`/update-bazzite` does that) |
+| 44 | Steam settings checklist (printed only): fps overlay, no downloads while playing, shader pre-caching + background processing, Steam Play, Proton per game |
 
 ### macOS
 | Step | What |

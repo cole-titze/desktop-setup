@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Steam keeps its settings in ~/.local/share/Steam (config/, userdata/*/config/),
+# not in your Steam account, so a reinstall that wipes the home folder loses them.
+# They can't be set from a script while Steam runs (it overwrites its files), so
+# this step only prints the checklist. Keep it in sync with the README.
+
+echo "==> Steam settings to set by hand (desktop Steam window: Steam -> Settings)"
+cat <<'LIST'
+
+  Settings (desktop window; Big Picture hides some of these)
+    [ ] In Game -> Overlay Performance Monitor: a corner, lowest level = fps only
+        (higher levels add CPU/GPU/RAM use: shows whether RAM or the GPU limits a game)
+    [ ] Downloads -> Allow downloads during gameplay: off
+    [ ] Downloads -> Shader Pre-Caching: on, plus "Allow background processing of
+        Vulkan shaders" (fewer "Processing Vulkan shaders" waits at launch; Skip on
+        that screen is always safe)
+    [ ] Compatibility -> Enable Steam Play for all other titles: on
+
+  Per game (right-click -> Properties -> Compatibility)
+    [ ] Skyrim Special Edition: GE-Proton9-27 exactly, not GE-Proton Latest
+        (ENB black-screens/crashes otherwise; see step 33)
+    [ ] Fallout 4: Proton-GE Latest (see step 30)
+
+  If a game's fps overlay doesn't show, use MangoHud instead (Properties ->
+  Launch Options): MANGOHUD_CONFIG=fps_only mangohud %command%
+
+LIST
+echo "44-steam-settings complete"
