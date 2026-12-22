@@ -161,10 +161,17 @@ sunshine_hung() {
 
 is_active() { systemctl --user is-active --quiet "$UNIT"; }
 
-# Give the huge pages (2.5 GiB) to whatever paused the miner. The Quadlet takes
-# them back when the miner starts. Non-blocking, and harmless without step 40's
+# Give the huge pages (2.5 GiB) to a game. The Quadlet takes them back when the
+# miner starts, often only partly (memory is fragmented after a big game; then
+# qrl-miner-reboot restores them). Non-blocking, and harmless without step 40's
 # polkit rule (it just fails).
 release_hugepages() { systemctl start --no-block qrl-hugepages@release.service 2>/dev/null || true; }
+
+# Only a game (local, or streamed: an NVENC session) needs the memory. Pauses for
+# Steam shader processing (also after every boot), Sunshine starting or an idle
+# Moonlight client keep the pages, or each one would cost a reboot to get back.
+wants_hugepages() { [[ $1 == game:* || $1 == streaming ]]; }
+hugepages_held() { (( $(awk '/^HugePages_Total/ {print $2}' /proc/meminfo) > 0 )); }
 
 cmd_on() {
   rm -f "$FLAG"
@@ -194,7 +201,7 @@ cmd_watch() {
     if sunshine_hung && (( now - last_heal >= SUNSHINE_HEAL_INTERVAL )); then
       last_heal=$now
       echo "Sunshine hung on portal capture: stopping miner and restarting Sunshine"
-      if is_active; then touch "$MARKER"; systemctl --user stop "$UNIT" || true; release_hugepages; fi
+      if is_active; then touch "$MARKER"; systemctl --user stop "$UNIT" || true; fi
       last_busy=$now
       systemctl --user reset-failed "$SUNSHINE_UNIT" 2>/dev/null || true
       systemctl --user restart --no-block "$SUNSHINE_UNIT" || true
@@ -208,6 +215,10 @@ cmd_watch() {
           echo "Busy ($BUSY_REASON): pausing miner"
           touch "$MARKER"
           systemctl --user stop "$UNIT" || true
+        fi
+        # Also when a pause for something else turns into a game.
+        if wants_hugepages "$BUSY_REASON" && ! is_active && hugepages_held; then
+          echo "Busy ($BUSY_REASON): giving the huge pages to it"
           release_hugepages
         fi
       else
