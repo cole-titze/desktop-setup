@@ -1,6 +1,6 @@
 # See ~/scripts/qrl-miner-reboot. Installed to ~/.config/systemd/user/ by step 40.
 [Unit]
-Description=Reboot at night if the QRL miner lost its huge pages and nobody is using the PC
+Description=Reboot if the QRL miner lost its huge pages and nobody is using the PC
 
 [Service]
 Type=oneshot
