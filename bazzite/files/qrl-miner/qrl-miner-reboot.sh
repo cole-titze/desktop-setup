@@ -2,7 +2,7 @@
 # Nightly reboot that gives the QRL miner back its huge pages. Pausing the miner
 # frees them for games (qrl-minerctl), but after a big game memory is too
 # fragmented to reserve them all again, and XMRig then mines ~40-90% slower.
-# Only a reboot fixes that. Run by qrl-miner-reboot.timer (every 15 min); installed to
+# Only a reboot fixes that. Run by qrl-miner-reboot.timer (every 5 min); installed to
 # ~/scripts/qrl-miner-reboot by step 40.
 #   qrl-miner-reboot check   print why it would or wouldn't reboot now
 #   qrl-miner-reboot run     reboot if every check passes (asks first, see below)
