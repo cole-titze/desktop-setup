@@ -9,7 +9,7 @@
 # Nobody may be using the PC: no game, stream or Moonlight client (now or in the
 # last 10 min), no Steam shader processing, no Minecraft players, no SSH session,
 # no app blocking shutdown, no OS update in progress. KDE gives no input idle
-# time here, so a notification offers Cancel for 10 minutes before rebooting;
+# time here, so a notification offers Cancel for 30 seconds before rebooting;
 # after a Cancel it doesn't ask again for 6 hours.
 set -uo pipefail
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
@@ -20,7 +20,7 @@ QUIET_SECS=600                  # no game or stream for this long
 MIN_UPTIME=3600
 MIN_GAP=$(( 6 * 3600 ))         # between automatic reboots
 SNOOZE=$(( 6 * 3600 ))          # after Cancel
-WARN_SECS=600
+WARN_SECS=30
 FLAG="$HOME/.config/qrl-miner/disabled"
 CONF=/etc/sysctl.d/90-hugepages.conf
 SUNSHINE_LOG="$HOME/.config/sunshine/sunshine.log"
@@ -76,9 +76,9 @@ case "${1:-check}" in
     if r=$(blocker); then echo "no reboot: $r"; else echo "would reboot (after a ${WARN_SECS}s warning)"; fi ;;
   run)
     if r=$(blocker); then log "no reboot: $r"; exit 0; fi
-    log "rebooting in $((WARN_SECS / 60)) min to restore the miner's huge pages unless cancelled"
+    log "rebooting in ${WARN_SECS}s to restore the miner's huge pages unless cancelled"
     a=$(timeout "$WARN_SECS" notify-send --app-name="QRL miner" --icon=system-reboot --urgency=critical \
-          --wait --action=cancel=Cancel "Restarting in $((WARN_SECS / 60)) minutes" \
+          --wait --action=cancel=Cancel "Restarting in $WARN_SECS seconds" \
           "The PC restarts so the QRL miner can mine at full speed again. Save your work, or cancel." 2>/dev/null)
     [[ $a == cancel ]] && { mkdir -p "$STATE"; touch "$CANCELLED"; log "cancelled from the notification: not asking again for $((SNOOZE / 3600)) h"; exit 0; }
     if r=$(blocker); then log "no reboot: $r (changed during the warning)"; exit 0; fi
