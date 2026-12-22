@@ -92,6 +92,11 @@ nvenc_sessions() {
     | awk '{s += $1} END {print s + 0}'
 }
 
+# Steam's Vulkan shader processing (fossilize_replay; the kernel's 15-char comm).
+# After a game it can run for many minutes with ~450 MB per process: mining then
+# slows it down, and its memory use leaves too few 2 MiB blocks for the huge pages.
+shaders_running() { pgrep -x fossilize_repla >/dev/null 2>&1; }
+
 # Watcher state for the moonlight rule (only meaningful inside `watch`).
 declare -A PEER_FIRST_SEEN=()
 LAST_ACTIVITY=0
@@ -104,6 +109,7 @@ compute_busy() {
   local appid ss_state now peer present=() streams
   now=$(date +%s); BUSY_REASON=""
   if appid=$(game_appid); then BUSY_REASON="game:$appid"; return 0; fi
+  if shaders_running; then BUSY_REASON=shaders; return 0; fi
   [[ "$QRL_GUARD_SUNSHINE" == 1 ]] || return 1
   ss_state=$(sunshine_state)
   if [[ "$ss_state" == activating ]] || { [[ "$ss_state" == active ]] \
@@ -140,6 +146,7 @@ busy_reason() {
   fi
   local appid
   if appid=$(game_appid); then echo "game:$appid"; return 0; fi
+  if shaders_running; then echo shaders; return 0; fi
   if (( $(nvenc_sessions) > 0 )); then echo streaming; return 0; fi
   return 1
 }

@@ -74,7 +74,12 @@ sudo loginctl enable-linger "$USER"
 mkdir -p "$HOME/scripts" "$HOME/.config/systemd/user"
 install -m 0755 "$SRC/qrl-minerctl.sh" "$HOME/scripts/qrl-minerctl"
 install -m 0644 "$SRC/qrl-miner-gamewatch.service" "$HOME/.config/systemd/user/qrl-miner-gamewatch.service"
+# Nightly reboot (03:30, with a 10 min Cancel notification) when a game left
+# memory too fragmented for the huge pages and nobody is using the PC
+install -m 0755 "$SRC/qrl-miner-reboot.sh" "$HOME/scripts/qrl-miner-reboot"
+install -m 0644 "$SRC/qrl-miner-reboot.service" "$SRC/qrl-miner-reboot.timer" "$HOME/.config/systemd/user/"
 systemctl --user daemon-reload
+systemctl --user enable --now qrl-miner-reboot.timer
 systemctl --user enable qrl-miner-gamewatch.service
 systemctl --user restart qrl-miner-gamewatch.service
 

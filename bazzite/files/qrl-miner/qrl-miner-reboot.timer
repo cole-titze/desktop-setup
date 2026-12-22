@@ -1,0 +1,10 @@
+# Installed to ~/.config/systemd/user/ by step 40. Runs even when logged out (linger).
+[Unit]
+Description=Nightly QRL miner huge-page check
+
+[Timer]
+OnCalendar=*-*-* 03:30
+Persistent=false
+
+[Install]
+WantedBy=timers.target

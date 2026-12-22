@@ -39,7 +39,7 @@ PlasmoidItem {
         switch (key) {
         case "qrl":
             if (st === "paused") return "Paused (" + ({ game: "game", sunshine: "Sunshine start",
-                moonlight: "Moonlight", streaming: "streaming" }[s.reason] || "resuming") + ")"
+                moonlight: "Moonlight", streaming: "streaming", shaders: "Steam shaders" }[s.reason] || "resuming") + ")"
             return ({ mining: "Mining", starting: "Starting…", off: "Off", stopped: "Stopped" })[st] || "…"
         case "rc":
             if (st === "running") return s.sessions > 0 ? plural(s.sessions, "session") : "Ready"
