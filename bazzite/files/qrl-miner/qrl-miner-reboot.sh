@@ -7,7 +7,7 @@
 #   qrl-miner-reboot check   print why it would or wouldn't reboot now
 #   qrl-miner-reboot run     reboot if every check passes (asks first, see below)
 # Nobody may be using the PC: no game, stream or Moonlight client (now or in the
-# last 10 min), no Steam shader processing, no Minecraft players, no SSH session,
+# last 5 min), no Steam shader processing, no Minecraft players, no SSH session,
 # no app blocking shutdown, no OS update in progress. KDE gives no input idle
 # time here, so a notification offers Cancel for 30 seconds before rebooting;
 # after a Cancel it doesn't ask again for 6 hours.
@@ -16,7 +16,7 @@ export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 STATE="$HOME/.local/state/qrl-miner"
 STAMP="$STATE/last-auto-reboot"
 CANCELLED="$STATE/reboot-cancelled"
-QUIET_SECS=600                  # no game or stream for this long
+QUIET_SECS=300                  # no game or stream for this long
 MIN_UPTIME=3600
 MIN_GAP=$(( 6 * 3600 ))         # between automatic reboots
 SNOOZE=$(( 6 * 3600 ))          # after Cancel
