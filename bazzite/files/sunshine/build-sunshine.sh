@@ -11,7 +11,7 @@
 #                               part of it reserved as huge pages for the miner)
 set -euo pipefail
 
-SUNSHINE_COMMIT=63ef8c9f4de307356b39a5df3fe466fffc7e6d31  # LizardByte/Sunshine master, 2026-12-22
+SUNSHINE_COMMIT=b140175ee1b719afac287fd97eac0672eb350548  # LizardByte/Sunshine master, 2026-12-26
 BOX=sunshine-build
 BOX_IMAGE=registry.fedoraproject.org/fedora:45
 SRC="$HOME/src/Sunshine"
