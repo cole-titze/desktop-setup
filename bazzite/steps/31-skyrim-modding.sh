@@ -43,6 +43,9 @@ echo "Installed ~/scripts/skyrim-save-backup.sh (backups go to ~/Backups/Skyrim,
 # Texture downscaler used for the Skyrim 202X 2K copy (see Step H.5).
 install -m 0755 "$ROOT_DIR/files/dds-downscale.py" "$HOME/scripts/dds-downscale.py"
 echo "Installed ~/scripts/dds-downscale.py"
+# Builds the controlmap override that frees D-pad down (see Step H.3).
+install -m 0755 "$ROOT_DIR/files/skyrim-controlmap-favorites-up.py" "$HOME/scripts/skyrim-controlmap-favorites-up.py"
+echo "Installed ~/scripts/skyrim-controlmap-favorites-up.py"
 
 # ---------------------------------------------------------------------------
 # 4. Create SKSE launcher wrapper script
@@ -117,6 +120,15 @@ echo "   'top -H -p \$(pgrep -f SkyrimSE.exe)'). Fewer draw calls helped (60 -> 
 echo "   FPS in the city view, no visible loss):"
 echo "   sed -i -E 's/^fShadowDistance=.*/fShadowDistance=6000.0000/; s/^fLODFadeOutMultObjects=.*/fLODFadeOutMultObjects=15.0000/' \"\$PREFS_INI\""
 echo
+echo "6. Install the current Visual C++ 2015-2022 runtime into the prefix (game"
+echo "   closed). The prefix had the 2016 one (msvcp140 14.0.24215, forced"
+echo "   'native'), and SKSE plugins built with a current compiler then fail with"
+echo "   'fatal error occurred while loading plugin' (dMenu NG and Wheeler"
+echo "   Refined did, 12-26) while older plugins still load:"
+echo "   protontricks 489830 -q vcrun2022"
+echo "   Check: strings -el \"\$HOME/.local/share/Steam/steamapps/compatdata/489830/pfx/drive_c/windows/system32/msvcp140.dll\" | grep -A1 -m1 FileVersion"
+echo "   should show 14.4x (14.44.35211 on 12-26)."
+echo
 echo "--- STEP D: Check your installed game version ---"
 echo "   strings \"\$HOME/.local/share/Steam/steamapps/common/Skyrim Special Edition/SkyrimSE.exe\" | grep -oE '1\\.[0-9]+\\.[0-9]+\\.[0-9]+' | sort -u"
 echo "   Steam's current release is 1.7.104 (since Aug 2026; previously 1.6.1170)."
@@ -190,6 +202,26 @@ echo "  -- UI --"
 echo
 echo "  3. SkyUI"
 echo "     nexusmods.com/skyrimspecialedition/mods/12604"
+echo "     Controller loadouts use SkyUI's favorite groups (Wheeler Refined was"
+echo "     tried 12-26 and removed: one item per press, not a per-hand set)."
+echo "     Controller layout (Steam Input side: see step 44). UNTESTED as of 12-26:"
+echo "     touchpad keys and the button names below not yet confirmed in game."
+echo "       D-pad left/right  = Group 1/2"
+echo "       Touchpad halves   = left click [ , left touch ; ,"
+echo "                           right click ] , right touch '"
+echo "       D-pad up          = Favorites (unchanged)"
+echo "     Set up in game: Favorites (D-pad up) -> put items in a group; equip the"
+echo "     set by hand (e.g. Healing Hands right, Healing left), then 'Save Equip"
+echo "     State' on that group's tab so it remembers the hands. Bind the keys in"
+echo "     Mod Configuration -> SkyUI -> Controls -> Favorite Groups -> 'Group N"
+echo "     Use' (touchpad: press the same key on a keyboard if the box won't take"
+echo "     it). SkyUI keeps these in the save, not a file: redo them per character."
+echo "     Don't use numpad keys for groups: with Num Lock off they arrive as"
+echo "     Insert/End/arrows/Page Up, and Insert is ENB's screenshot key."
+echo "     To use D-pad down for a group too: vanilla controlmap.txt binds"
+echo "     Favorites to D-pad up AND down. Build an override (from the game's own"
+echo "     file, Favorites on up only) and install the zip in LMO:"
+echo "       ~/scripts/skyrim-controlmap-favorites-up.py"
 echo
 echo "  -- City overhaul --"
 echo
@@ -241,6 +273,8 @@ echo "   grep -E 'checking plugin|loaded correctly|recompiled|fatal|disabled' \\
 echo "     \"\$HOME/.local/share/Steam/steamapps/compatdata/489830/pfx/drive_c/users/steamuser/Documents/My Games/Skyrim Special Edition/SKSE/skse64.log\""
 echo "   'must be recompiled for new address library' = that plugin has no build"
 echo "   for this game version yet; update it or disable it in LMO."
+echo "   'fatal error occurred while loading plugin' = it threw during load; for"
+echo "   a newly built plugin, first check the VC++ runtime (Step C.6)."
 echo
 echo "--- After a game update (SKSE/plugins stop loading) ---"
 echo "1. Install the new SKSE build + matching Address Library (Steps E and H.1)"

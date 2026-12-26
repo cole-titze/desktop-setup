@@ -23,6 +23,17 @@ cat <<'LIST'
         (ENB black-screens/crashes otherwise; see step 33)
     [ ] Fallout 4: Proton-GE Latest (see step 30)
 
+  Per game (Properties -> Controller -> Edit layout; PS5 pad)
+    [ ] Skyrim Special Edition, Trackpads: touchpad split into halves, keys for
+        the SkyUI favorite groups (step 31, H.3):
+          left click [   left touch ;   right click ]   right touch '
+        (UNTESTED as of 12-26: confirm the groups fire in game)
+        Plain keys only: numpad keys arrive as Insert/arrows with Num Lock off,
+        and Insert is ENB's screenshot key. A click also sends its half's touch
+        key. Editing the file instead (Steam fully closed, or it reverts it):
+        Steam Controller Configs/<id>/config/489830/controller_ps5.vdf, bindings
+        "key_press LEFT_BRACKET|SEMICOLON|RIGHT_BRACKET|SINGLE_QUOTE, , "
+
   If a game's fps overlay doesn't show, use MangoHud instead (Properties ->
   Launch Options): MANGOHUD_CONFIG=fps_only mangohud %command%
 

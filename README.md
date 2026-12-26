@@ -117,6 +117,7 @@ https://github.com/settings/ssh/new
 - For Fallout 4 modding: follow the printed instructions from step 30 (GE-Proton, F4SE, LMO, base mods)
 - For Skyrim Special Edition modding: follow the printed instructions from step 31 (GE-Proton, SKSE, LMO, base mods)
   - Step 31 also installs `~/scripts/skyrim-save-backup.sh`, which the SKSE launch wrapper runs before every launch: dated `.tar.gz` copies of the Saves folder plus `Plugins.txt`/`loadorder.txt`, tagged with the game version, in `~/Backups/Skyrim` (newest 20 kept). Run it by hand before changing mods, game version, or Proton.
+  - Controller loadouts: SkyUI favorite groups on D-pad left/right and the touchpad halves (step 31, H.3; Steam side in step 44's list). Group hotkeys live in the save, so bind them in game per character. `~/scripts/skyrim-controlmap-favorites-up.py` builds an LMO zip that moves Favorites off D-pad down (vanilla binds it to up and down), so down can be a group too. Run step 31's `protontricks 489830 -q vcrun2022` (C.6) before adding new SKSE plugins: the prefix's 2016 VC++ runtime makes current builds fail to load.
   - Steam game updates break SKSE and most SKSE plugins (e.g. 1.6.1170 → 1.7.104). Steps 31 and 33 each end with an "After a game update" checklist. As of 1.7.104, SSE Engine Fixes and ENB Helper SE are skipped (no working build yet).
 - For Fallout 4 ENB lighting: follow the printed instructions from step 32 (ENB binaries, NAC X)
 - For Skyrim Special Edition ENB lighting: follow the printed instructions from step 33 (ENB binaries, Cathedral Weathers, Rudy ENB SE) — requires Skyrim's compatibility tool set to `GE-Proton9-27` specifically, not GE-Proton Latest, or ENB's shader effects black-screen/crash; see step 33's notes
@@ -128,6 +129,7 @@ https://github.com/settings/ssh/new
   - **Downloads → Shader Pre-Caching:** on, plus **Allow background processing of Vulkan shaders**. Skip on the "Processing Vulkan shaders" screen is always safe
   - **Compatibility → Enable Steam Play for all other titles:** on
   - Per game (Properties → Compatibility): **Skyrim SE = GE-Proton9-27** exactly (ENB breaks on Latest, step 33), **Fallout 4 = Proton-GE Latest**
+  - Skyrim SE controller layout (Properties → Controller → Edit layout, PS5 pad), for the SkyUI favorite groups (step 31, H.3): touchpad split into halves, **left click `[`, left touch `;`, right click `]`, right touch `'`**. Plain keys only: numpad keys arrive as Insert/arrows with Num Lock off, and Insert is ENB's screenshot key. A click also sends its half's touch key. To edit the file instead, close Steam fully first: `Steam Controller Configs/<id>/config/489830/controller_ps5.vdf`, bindings `key_press LEFT_BRACKET`, `SEMICOLON`, `RIGHT_BRACKET`, `SINGLE_QUOTE`. Untested in game as of 12-26
   - If the fps overlay doesn't show in a game: Launch Options `MANGOHUD_CONFIG=fps_only mangohud %command%`
 - Dock "Force Quit" (step 43): right-click an open app on the dock → **Force Quit…**, then confirm, kills it immediately (unsaved work is lost); for a Steam game, the whole game. After a Plasma update the entry disappears until you re-run `bash bazzite/steps/43-dock-force-quit.sh`
 
@@ -282,7 +284,7 @@ Keystrokes over VNC aren't encrypted on the network (only the login is). Do this
 | 41 | "Services" desktop widget — one compact card: QRL miner (with hashrate), Claude RC, Minecraft (players online), Sunshine and RGB, each with status and on/off (Sunshine also restart) |
 | 42 | RGB on/off — OpenRGB flatpak + `~/scripts/rgbctl on\|off\|status` for the GPU, motherboard, RAM, Razer mouse and Keychron keyboard lighting (also the RGB row of the Services widget); the state is re-applied at every boot. The mouse and keyboard must be on the KVM's pass-through USB ports (its keyboard/mouse ports emulate them), and when the KVM is on the other computer `rgbctl` says they weren't detected instead of failing. Switching the KVM back re-applies the state to the keyboard automatically. RAM needs the `acpi_enforce_resources=lax` karg (the step prints the command) |
 | 43 | Dock "Force Quit…" — right-click an open app on the dock, confirm, and it's killed at once (a Steam game: the whole game). Removed automatically after a Plasma update until the step is re-run (`/update-bazzite` does that) |
-| 44 | Steam settings checklist (printed only): fps overlay, no downloads while playing, shader pre-caching + background processing, Steam Play, Proton per game |
+| 44 | Steam settings checklist (printed only): fps overlay, no downloads while playing, shader pre-caching + background processing, Steam Play, Proton per game, Skyrim touchpad keys |
 
 ### macOS
 | Step | What |
