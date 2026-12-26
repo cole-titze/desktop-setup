@@ -27,7 +27,8 @@ cat <<'LIST'
     [ ] Skyrim Special Edition, Trackpads: touchpad split into halves, keys for
         the SkyUI favorite groups (step 31, H.3):
           left click [   left touch ;   right click ]   right touch '
-        (UNTESTED as of 12-26: confirm the groups fire in game)
+        (left click = Group 3, right click = Group 4; keys confirmed in the
+        console 12-26, binding them needs the gamepad off: see step 31, H.3)
         Plain keys only: numpad keys arrive as Insert/arrows with Num Lock off,
         and Insert is ENB's screenshot key. A click also sends its half's touch
         key. Editing the file instead (Steam fully closed, or it reverts it):
