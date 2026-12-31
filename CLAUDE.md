@@ -49,6 +49,7 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 - `14.1` — Claude Code Remote Control: `claude-rc` user service (`claude remote-control` in `~`, starts at boot via linger, no window) so sessions can be opened from the Claude phone app and `~/scripts/claude-rcctl`
 - `20–22` — Minecraft Bedrock server (Podman) + systemd + backup hook
 - `23` — `~/scripts/bedrockctl` (Minecraft server status/players/start/stop, for the Services widget) and a polkit rule letting this user start/stop `bedrock.service` without a password
+- `24` — Minecraft world restore, printed only: a prompt for Claude Code on the MacBook (which holds the off-PC copies of the world backups, step `45`), filled in with this PC's user, address and ED25519 host key fingerprint. The Mac agent picks and checks a backup, copies it to `~/minecraft-restore/` with a temporary key the PC's Claude authorizes, and writes the prompt for the PC's Claude: stop `bedrock.service`, back up `/opt/bedrock/data/worlds`, extract the world, set `level-name`, start and check the log, remove the Mac's key
 - `40` — QRL CPU miner: rootless Quadlet (`~/.config/containers/systemd/qrl-miner.container`) + `vm.nr_hugepages` sysctl + linger, `qrl-hugepages@release/reserve` root oneshots with a polkit rule (pausing frees the 2.5 GiB for games), `~/scripts/qrl-minerctl`, watcher user service (pauses for Steam games, Sunshine startup, Moonlight and streaming; heals a hung Sunshine)
 - `41` — "Services" Plasma desktop widget: one compact card with a row each for the QRL miner, Claude RC, Minecraft, Sunshine and RGB (removes the older one-service widgets). It is the only custom desktop widget; keep any new one in this repo too
 - `42` — RGB on/off: OpenRGB flatpak, Keychron udev rule (`/etc/udev/rules.d/60-keychron-openrgb.rules`, `uaccess` for vendor 3434: Bazzite's openrgb-udev-rules cover Razer but not Keychron; it also pulls in `rgb-apply` via `SYSTEMD_USER_WANTS` when the keyboard's interface 1 hidraw is added, because the keyboard reverts to its own lighting each time the KVM switches back), `~/scripts/rgbctl`, `rgb-apply` user service (re-applies the state at boot); prints the `acpi_enforce_resources=lax` karg command for RAM RGB
@@ -139,7 +140,7 @@ Each `setup.sh` discovers all `steps/*.sh` files, sorts them by filename, and ru
 
 **Bazzite:**
 1. Add `~/.ssh/id_ed25519.pub` to GitHub SSH keys
-2. Copy Minecraft world backups to `/opt/bedrock/data/worlds`
+2. Restore the Minecraft world: paste step `24`'s prompt into Claude Code on the MacBook
 3. Verify display output names: `kscreen-doctor -o` — update `OUTPUT_PRIMARY`/`OUTPUT_SECONDARY` in `~/scripts/monitors-on-startup.sh` if needed
 4. Streaming needs no display setup (step `08.3` makes a display at each client's size)
 5. QRL miner: reboot after step 40 so all huge pages get reserved (`~/scripts/qrl-minerctl status` shows `hugepages`; both numbers should match), then right-click the desktop → Add Widgets → "Services"

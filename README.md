@@ -112,7 +112,7 @@ Claude will print the public key during the SSH step. Add it at:
 https://github.com/settings/ssh/new
 
 ### Manual steps (both routes)
-- Copy Minecraft world backups to `/opt/bedrock/data/worlds`
+- Restore the Minecraft world: step 24 prints a prompt to paste into Claude Code on the MacBook (it finds a world backup, copies it here, and writes the prompt for this PC's Claude to restore it)
 - Sunshine (step 08.0) builds from source the first time, which takes a while (about 30 min). Pairing and the web UI login carry over from the old flatpak, if it was set up
 - For Fallout 4 modding: follow the printed instructions from step 30 (GE-Proton, F4SE, LMO, base mods)
 - For Skyrim Special Edition modding: follow the printed instructions from step 31 (GE-Proton, SKSE, LMO, base mods)
@@ -277,6 +277,7 @@ Keystrokes over VNC aren't encrypted on the network (only the login is). Do this
 | 15 | SSH keygen + enable sshd |
 | 20–22 | Minecraft Bedrock server (Podman) + systemd + backups |
 | 23 | `~/scripts/bedrockctl` — Minecraft server status, players online, start/stop without a password prompt |
+| 24 | Minecraft world restore (printed only): a prompt to paste into Claude Code on the MacBook, which finds a world backup, copies it to this PC and writes the prompt for this PC's Claude to restore it |
 | 30 | Fallout 4 modding — GE-Proton, F4SE, LMO (Linux Mod Organizer), base stability mods |
 | 31 | Skyrim Special Edition modding — GE-Proton, SKSE, LMO (Linux Mod Organizer), base stability mods |
 | 32 | Fallout 4 ENB lighting — ENB binaries, NAC X (bundled ENB preset) |
