@@ -1,25 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Lets the backup Pi pull ~/Backups/Skyrim (the save tarballs step 31's launch wrapper writes) every
-# night at 4:10; the MacBook then copies them into iCloud at 4:30. Both sides live in the
+# Lets the backup Pi pull ~/Backups/Skyrim (the save tarballs step 31's launch wrapper writes) and
+# ~/Backups/Minecraft (copies of the Bedrock server's world backups) every night at 4:10; the
+# MacBook then copies them into iCloud at 4:30. Both sides live in the
 # ansible-setup repo (backup-node-jobs.yml / homelab-skyrim-pull, mac-playbooks/backup/offsite/
 # skyrim-backup.yml) and post to Discord when a copy fails.
-# The Pi's key may only read that one folder: rrsync -ro as a forced command, so it can't run
-# anything, write, or see the rest of the home folder.
+# The Pi's key may only read ~/Backups (it pulls Skyrim/ and Minecraft/ from there): rrsync -ro as
+# a forced command, so it can't run anything, write, or see the rest of the home folder.
 
-echo "==> Skyrim save backups: let the backup Pi read ~/Backups/Skyrim"
+echo "==> Game backups: let the backup Pi read ~/Backups/Skyrim and ~/Backups/Minecraft"
 
 ROOT_DIR="${ROOT_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
 PUBKEY_FILE="$ROOT_DIR/files/skyrim-offsite/backuppi-skyrim-pull.pub"
-BACKUPS="$HOME/Backups/Skyrim"
+BACKUPS="$HOME/Backups"
 RRSYNC="$HOME/scripts/rrsync"
 AUTH="$HOME/.ssh/authorized_keys"
 
 # Fedora ships rrsync only as rsync documentation, not executable; /usr is read-only on Bazzite
 install -D -m 0755 /usr/share/doc/rsync/support/rrsync "$RRSYNC"
 echo "Installed $RRSYNC"
-mkdir -p "$BACKUPS"
+mkdir -p "$BACKUPS/Skyrim" "$BACKUPS/Minecraft"
+
+# ~/Backups/Minecraft: copies of the Bedrock server's world backups. bedrock-backup.sh (root) writes
+# them to /opt/bedrock/backups on every server stop and keeps 10; a user path unit copies each new
+# one here and keeps 30, so the Pi's key never needs to see /opt.
+MC_SRC="$ROOT_DIR/files/minecraft-backup-mirror"
+install -D -m 0755 "$MC_SRC/minecraft-backup-mirror.sh" "$HOME/scripts/minecraft-backup-mirror.sh"
+install -D -m 0644 "$MC_SRC/minecraft-backup-mirror.service" "$HOME/.config/systemd/user/minecraft-backup-mirror.service"
+install -D -m 0644 "$MC_SRC/minecraft-backup-mirror.path" "$HOME/.config/systemd/user/minecraft-backup-mirror.path"
+systemctl --user daemon-reload
+systemctl --user enable --now minecraft-backup-mirror.path
+systemctl --user start minecraft-backup-mirror.service
+echo "Installed the Minecraft backup copy (~/Backups/Minecraft)"
 
 if [ ! -s "$PUBKEY_FILE" ]; then
   echo

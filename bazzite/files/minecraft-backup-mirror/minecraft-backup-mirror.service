@@ -1,0 +1,7 @@
+[Unit]
+Description=Copy Bedrock world backups into ~/Backups/Minecraft
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/sleep 5
+ExecStart=%h/scripts/minecraft-backup-mirror.sh

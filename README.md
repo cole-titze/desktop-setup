@@ -286,7 +286,7 @@ Keystrokes over VNC aren't encrypted on the network (only the login is). Do this
 | 42 | RGB on/off — OpenRGB flatpak + `~/scripts/rgbctl on\|off\|status` for the GPU, motherboard, RAM, Razer mouse and Keychron keyboard lighting (also the RGB row of the Services widget); the state is re-applied at every boot. The mouse and keyboard must be on the KVM's pass-through USB ports (its keyboard/mouse ports emulate them), and when the KVM is on the other computer `rgbctl` says they weren't detected instead of failing. Switching the KVM back re-applies the state to the keyboard automatically. RAM needs the `acpi_enforce_resources=lax` karg (the step prints the command) |
 | 43 | Dock "Force Quit…" — right-click an open app on the dock, confirm, and it's killed at once (a Steam game: the whole game). Removed automatically after a Plasma update until the step is re-run (`/update-bazzite` does that) |
 | 44 | Steam settings checklist (printed only): fps overlay, no downloads while playing, shader pre-caching + background processing, Steam Play, Proton per game, Skyrim touchpad keys |
-| 45 | Skyrim save backups off the PC: lets the backup Pi read `~/Backups/Skyrim` (read-only rrsync); the Pi pulls nightly and the Mac copies to iCloud (ansible-setup) |
+| 45 | Skyrim and Minecraft backups off the PC: lets the backup Pi read `~/Backups/Skyrim` and `~/Backups/Minecraft` (read-only rrsync rooted at `~/Backups`); the Pi pulls nightly and the Mac copies to iCloud (ansible-setup) |
 
 ### macOS
 | Step | What |

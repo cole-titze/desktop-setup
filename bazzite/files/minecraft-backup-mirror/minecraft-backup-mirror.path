@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch /opt/bedrock/backups for new world backups
+
+[Path]
+PathChanged=/opt/bedrock/backups
+Unit=minecraft-backup-mirror.service
+
+[Install]
+WantedBy=default.target
